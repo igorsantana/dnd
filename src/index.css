@@ -122,6 +122,27 @@
   min-width: 0;
 }
 
+.sheet-fieldset-reset {
+  display: contents;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.sheet-readonly .sheet-fieldset-reset input:disabled,
+.sheet-readonly .sheet-fieldset-reset textarea:disabled,
+.sheet-readonly .sheet-fieldset-reset select:disabled,
+.sheet-readonly .sheet-fieldset-reset button:disabled {
+  cursor: not-allowed;
+}
+
+.sheet-readonly .sheet-primary-btn:disabled {
+  opacity: 0.45;
+  filter: grayscale(0.6);
+  cursor: not-allowed;
+}
+
 .sheet-main {
   display: flex;
   flex-direction: column;

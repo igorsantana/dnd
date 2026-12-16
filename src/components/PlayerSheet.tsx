@@ -31,7 +31,6 @@ import { AvatarFrame } from './AvatarFrame'
 import { SnesAccentProvider } from '../contexts/SnesAccentContext'
 import { profileToSnesColor, snesTextClass } from '../lib/snes'
 import { getActiveNoticeForProfile, getNoticeFromCharacter, dismissLevelUpNoticeForProfile } from '../lib/level-up-store'
-import { CharacterSummary } from './CharacterSummary'
 
 const ABILITY_LABELS: { key: keyof Character['abilities']; label: string }[] = [
   { key: 'strength', label: 'FOR' },
@@ -277,6 +276,7 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
   }
 
   async function handleSave() {
+    if (includeGuests && profile && !profile.guestOnly) return
     if (!character.name.trim() || isSaving) return
 
     setIsSaving(true)
@@ -333,44 +333,6 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
   const isCaster = isCasterClass(profile.characterClass)
   const isReadOnlyForGuest = includeGuests && !profile.guestOnly
 
-  if (isReadOnlyForGuest) {
-    return (
-      <SnesAccentProvider color={snesColor}>
-        <div className="app-shell app-sheet min-h-screen bg-black">
-          <div className="sheet-page">
-            {cloudHint && (
-              <p className="text-galaxy-color sheet-cloud-hint mb-4">{cloudHint}</p>
-            )}
-            <div className="sheet-header-actions mb-4">
-              <button
-                type="button"
-                className="snes-link text-galaxy-color sheet-back-link"
-                onClick={backToPicker}
-              >
-                {pt.partyShared.back}
-              </button>
-            </div>
-            <div className="sheet-header mb-6">
-              <AvatarFrame src={profile.image} alt={profile.characterName} size="lg" />
-              <div className="sheet-header-text">
-                <h1 className={snesTextClass(snesColor)}>{profile.characterName}</h1>
-                <p className="text-galaxy-color">{profile.playerName}</p>
-                <p className="text-galaxy-color opacity-80">
-                  {profile.classLabel}
-                  {profile.subclassLabel ? ` · ${profile.subclassLabel}` : ''}
-                  {` · ${t.fields.level} ${character.level}`}
-                </p>
-              </div>
-            </div>
-            <div className="snes-container snes-panel has-grey-bg">
-              <CharacterSummary character={character} />
-            </div>
-          </div>
-        </div>
-      </SnesAccentProvider>
-    )
-  }
-
   const classSectionProps = {
     characterClass: profile.characterClass,
     subclassId: profile.subclassId,
@@ -386,7 +348,7 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
 
   return (
     <SnesAccentProvider color={snesColor}>
-      <div className="app-shell app-sheet min-h-screen bg-black">
+      <div className={`app-shell app-sheet min-h-screen bg-black ${isReadOnlyForGuest ? 'sheet-readonly' : ''}`}>
         {isSaving && <div className="save-dim" aria-hidden="true" />}
         {showSaveDance && (
           <div className="save-minotaur-pop" aria-hidden="true">
@@ -430,6 +392,7 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
                   {pt.partyShared.back}
                 </button>
               </div>
+              <fieldset disabled={isReadOnlyForGuest} className="sheet-fieldset-reset">
               <div className="sheet-header">
                 <AvatarFrame src={profile.image} alt={profile.characterName} size="lg" />
                 <div className="sheet-header-text">
@@ -494,8 +457,10 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
                   <Field label={t.fields.platinum} value={character.currency.platinum} onChange={(v) => updateCurrency('platinum', v)} type="number" />
                 </div>
               </div>
+              </fieldset>
             </aside>
 
+            <fieldset disabled={isReadOnlyForGuest} className="sheet-fieldset-reset">
             <div className="sheet-main">
               <div className="sheet-main-col">
                 {isCaster && <SpellcastingSections {...classSectionProps} />}
@@ -685,16 +650,25 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
                 </div>
               </div>
             </div>
+            </fieldset>
           </div>
 
           <div className="flex justify-center lg:hidden mt-8">
-            <PrimaryButton onClick={() => void handleSave()} className="w-full max-w-md text-center">
+            <PrimaryButton
+              disabled={isReadOnlyForGuest}
+              onClick={() => void handleSave()}
+              className="w-full max-w-md text-center"
+            >
               {t.saveButton}
             </PrimaryButton>
           </div>
         </div>
 
-        <PrimaryButton onClick={() => void handleSave()} className="sheet-save-desktop hidden lg:block text-center">
+        <PrimaryButton
+          disabled={isReadOnlyForGuest}
+          onClick={() => void handleSave()}
+          className="sheet-save-desktop hidden lg:block text-center"
+        >
           {t.saveButton}
         </PrimaryButton>
       </div>
