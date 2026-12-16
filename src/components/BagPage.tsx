@@ -93,6 +93,27 @@ function aggregateCurrency(characters: Character[]): Record<CoinKey, number> {
   return totals
 }
 
+function TrashIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      width="14"
+      height="14"
+      className={className}
+      aria-hidden="true"
+      shapeRendering="crispEdges"
+      fill="currentColor"
+    >
+      <rect x="5" y="1" width="6" height="1" />
+      <rect x="2" y="2" width="12" height="2" />
+      <rect x="3" y="5" width="10" height="10" />
+      <rect x="5" y="7" width="1" height="6" fill="#000" />
+      <rect x="8" y="7" width="1" height="6" fill="#000" />
+      <rect x="10" y="7" width="1" height="6" fill="#000" />
+    </svg>
+  )
+}
+
 function MarioCoin({ className }: { className?: string }) {
   return (
     <svg
@@ -496,10 +517,12 @@ export function BagPage({ onBack }: BagPageProps) {
                     </button>
                     <button
                       type="button"
-                      className="snes-link text-plumber-color"
+                      className="snes-link text-plumber-color bag-inline-remove"
                       onClick={() => removeBagItem(item.id)}
+                      title={t.remove}
+                      aria-label={t.remove}
                     >
-                      {t.remove}
+                      <TrashIcon />
                     </button>
                   </div>
                 ) : (
@@ -523,8 +546,10 @@ export function BagPage({ onBack }: BagPageProps) {
                       type="button"
                       className="snes-link text-plumber-color bag-inline-remove"
                       onClick={() => removeBagItem(item.id)}
+                      title={t.remove}
+                      aria-label={t.remove}
                     >
-                      {t.remove}
+                      <TrashIcon />
                     </button>
                   </div>
                 ),

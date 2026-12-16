@@ -2627,6 +2627,456 @@
   animation-delay: 0.4s;
 }
 
+.inspiration-recap-spark-bl {
+  top: auto;
+  bottom: -0.8rem;
+  left: 1rem;
+  animation-delay: 0.2s;
+  color: #55f7ff;
+}
+
+.inspiration-recap-spark-br {
+  top: auto;
+  bottom: -0.8rem;
+  right: 1rem;
+  animation-delay: 0.6s;
+  color: #ffe066;
+}
+
+/* —— Redesigned Arcane Recap / News Effects —— */
+@keyframes arcane-spin-cw {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes arcane-spin-ccw {
+  0% {
+    transform: rotate(360deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes arcane-rune-float {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translateY(-10px) scale(1.2);
+    opacity: 0.85;
+  }
+}
+
+@keyframes spell-shimmer-sweep {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes soul-wisp-rise {
+  0% {
+    transform: translateY(10px) scale(0.7);
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(-56px) scale(1.3);
+    opacity: 0;
+  }
+}
+
+@keyframes feat-reveal {
+  0% {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes new-feat-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px #ffe066, 0 0 12px rgba(255, 224, 102, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 2px #ff3f91, 0 0 20px rgba(196, 107, 255, 0.65);
+  }
+}
+
+.inspiration-particles-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: auto;
+}
+
+.inspiration-ambient-runes {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.arcane-floating-rune {
+  position: absolute;
+  font-size: 16px;
+  color: #c46bff;
+  text-shadow: 0 0 8px currentColor, 2px 2px 0 #000;
+  animation: arcane-rune-float 3.2s steps(6, end) infinite;
+}
+
+.arcane-floating-rune.rune-1 {
+  top: 10%;
+  left: 6%;
+  color: #ffe066;
+}
+
+.arcane-floating-rune.rune-2 {
+  top: 26%;
+  right: 7%;
+  color: #55f7ff;
+  animation-delay: 0.6s;
+}
+
+.arcane-floating-rune.rune-3 {
+  top: 52%;
+  left: 4%;
+  color: #c46bff;
+  animation-delay: 1.2s;
+}
+
+.arcane-floating-rune.rune-4 {
+  top: 68%;
+  right: 5%;
+  color: #ffe066;
+  animation-delay: 1.8s;
+}
+
+.arcane-floating-rune.rune-5 {
+  bottom: 14%;
+  left: 8%;
+  color: #7dff65;
+  animation-delay: 0.9s;
+}
+
+.arcane-floating-rune.rune-6 {
+  bottom: 18%;
+  right: 9%;
+  color: #ff3f91;
+  animation-delay: 2.2s;
+}
+
+.inspiration-screen-inner {
+  position: relative;
+  z-index: 2;
+}
+
+.inspiration-spell-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  padding: 0.65rem 1rem;
+  border: 3px solid #4a3a7a;
+  background: radial-gradient(circle at center, rgba(90, 42, 148, 0.38), rgba(10, 10, 18, 0.92));
+  box-shadow: 6px 6px 0 #000, 0 0 18px rgba(196, 107, 255, 0.25);
+}
+
+.inspiration-caster-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.inspiration-caster-btn .mage-pixel-sprite {
+  width: 48px;
+  height: 48px;
+  image-rendering: pixelated;
+  filter: drop-shadow(2px 2px 0 #000) drop-shadow(0 0 6px #c46bff);
+}
+
+.inspiration-caster-Orb {
+  position: absolute;
+  right: -10px;
+  top: -6px;
+  pointer-events: none;
+}
+
+.inspiration-mini-fireball {
+  width: 34px;
+  height: 34px;
+  filter: drop-shadow(0 0 6px #ff6600);
+}
+
+.inspiration-banner-titles {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.35rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.inspiration-spell-tag {
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  text-shadow: 2px 2px 0 #000;
+}
+
+.inspiration-main-heading {
+  margin: 0 !important;
+  font-size: clamp(12px, 2.4vw, 16px) !important;
+  text-shadow: 3px 3px 0 #000;
+}
+
+.inspiration-orb-badge {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.inspiration-divination-stage {
+  position: relative;
+  isolation: isolate;
+}
+
+.inspiration-arcane-sigil {
+  position: absolute;
+  top: 50%;
+  right: 1.25rem;
+  width: 170px;
+  height: 170px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0.42;
+}
+
+.arcane-ring-outer {
+  transform-origin: 120px 120px;
+  animation: arcane-spin-ccw 24s linear infinite;
+}
+
+.arcane-ring-inner {
+  transform-origin: 120px 120px;
+  animation: arcane-spin-cw 14s linear infinite;
+}
+
+.inspiration-corner-rune {
+  position: absolute;
+  z-index: 4;
+  font-size: 14px;
+  color: #ffe066;
+  text-shadow: 2px 2px 0 #000, 0 0 6px #ffe066;
+  animation: recap-spark 1s steps(2, end) infinite;
+  pointer-events: none;
+}
+
+.inspiration-corner-rune.corner-tl {
+  top: -0.65rem;
+  left: 0.75rem;
+}
+
+.inspiration-corner-rune.corner-tr {
+  top: -0.65rem;
+  right: 0.75rem;
+  animation-delay: 0.25s;
+}
+
+.inspiration-corner-rune.corner-bl {
+  bottom: -0.65rem;
+  left: 0.75rem;
+  animation-delay: 0.5s;
+  color: #55f7ff;
+}
+
+.inspiration-corner-rune.corner-br {
+  bottom: -0.65rem;
+  right: 0.75rem;
+  animation-delay: 0.75s;
+  color: #c46bff;
+}
+
+.inspiration-spell-card {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 6px 6px 0 #000, 0 0 22px rgba(85, 247, 255, 0.2);
+}
+
+.inspiration-spell-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 35%,
+    rgba(255, 224, 102, 0.12) 48%,
+    rgba(85, 247, 255, 0.18) 52%,
+    transparent 65%
+  );
+  background-size: 220% 100%;
+  animation: spell-shimmer-sweep 5s steps(24, end) infinite;
+  pointer-events: none;
+}
+
+.inspiration-card-ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  padding-bottom: 0.5rem;
+  margin-bottom: 0.5rem;
+  border-bottom: 2px dashed rgba(255, 255, 255, 0.22);
+  text-shadow: 2px 2px 0 #000;
+}
+
+.inspiration-session-badge,
+.inspiration-feat-counter {
+  padding: 2px 6px;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid currentColor;
+  color: #ffe066;
+  font-size: 8px;
+}
+
+.inspiration-session-heading {
+  font-size: 12px;
+  color: #55f7ff;
+  text-transform: uppercase;
+  margin-bottom: 0.35rem !important;
+  text-shadow: 2px 2px 0 #000;
+}
+
+.inspiration-field-icon {
+  margin-right: 0.35rem;
+}
+
+.inspiration-necromancy-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.inspiration-soul-wisps {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  overflow: hidden;
+}
+
+.inspiration-soul-wisp {
+  position: absolute;
+  bottom: 8px;
+  left: var(--wisp-left, 50%);
+  width: 7px;
+  height: 12px;
+  background: radial-gradient(circle, #b4ff9f 0%, #9b4dff 65%, transparent 100%);
+  box-shadow: 0 0 8px #9b4dff;
+  animation: soul-wisp-rise 2.4s steps(8, end) infinite;
+  animation-delay: calc(var(--wisp-idx, 0) * 0.28s);
+}
+
+.inspiration-necromancy-card {
+  box-shadow: 6px 6px 0 #000, 0 0 20px rgba(255, 63, 145, 0.24);
+}
+
+.inspiration-chronicle-card {
+  box-shadow: 6px 6px 0 #000, 0 0 22px rgba(104, 185, 89, 0.25);
+}
+
+.inspiration-recap-list {
+  list-style: none !important;
+  padding-left: 0 !important;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.inspiration-feat-item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.35rem 0.6rem;
+  background: rgba(0, 0, 0, 0.45);
+  border-left: 3px solid var(--feat-color, #68b959);
+  margin-bottom: 0 !important;
+  animation: feat-reveal 0.35s steps(4, end) backwards;
+  animation-delay: var(--feat-delay, 0s);
+  transition: transform 0.12s steps(2, end), background 0.12s ease;
+}
+
+.inspiration-feat-item:hover {
+  transform: translateX(4px);
+  background: rgba(0, 0, 0, 0.72);
+}
+
+.inspiration-feat-icon {
+  flex-shrink: 0;
+  font-size: 12px;
+  filter: drop-shadow(1px 1px 0 #000);
+}
+
+.inspiration-feat-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.inspiration-feat-item.is-new-feat {
+  background: linear-gradient(90deg, rgba(255, 224, 102, 0.22), rgba(196, 107, 255, 0.18));
+  border-left-width: 4px;
+  border-left-color: #ffe066;
+  color: #fff;
+  animation:
+    feat-reveal 0.35s steps(4, end) backwards,
+    new-feat-pulse 1.4s steps(2, end) infinite;
+}
+
+.inspiration-new-badge {
+  flex-shrink: 0;
+  padding: 2px 6px;
+  font-size: 8px;
+  color: #000;
+  background: #ffe066;
+  box-shadow: 2px 2px 0 #000;
+  animation: inspiration-blink 1s step-end infinite;
+}
+
+@media (max-width: 600px) {
+  .inspiration-arcane-sigil {
+    width: 115px;
+    height: 115px;
+    right: 0.35rem;
+    opacity: 0.28;
+  }
+}
+
 /* Admin uses the viewport directly: navigation left, character summary right. */
 .admin-page {
   display: grid;
@@ -3418,9 +3868,13 @@
 }
 
 .bag-inline-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
   align-self: center;
   margin-right: 0.25rem;
+  padding: 0.2rem;
   font-size: 8px;
 }
 
