@@ -11,6 +11,7 @@ const PROFILE_IDS = new Set([
   'leozin-ladino',
   'akebono',
 ])
+const GUEST_PROFILE_IDS = new Set(['leozin-ladino', 'akebono'])
 
 interface StoredCharacter {
   id: string
@@ -65,7 +66,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(200).json(character)
       }
 
-      if (role !== 'admin' && role !== 'player') {
+      if (role !== 'admin' && role !== 'player' && role !== 'guest') {
         return res.status(401).json({ error: 'Unauthorized' })
       }
 
@@ -79,7 +80,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     if (req.method === 'POST') {
-      if (role !== 'player' && role !== 'admin') {
+      if (role !== 'player' && role !== 'guest' && role !== 'admin') {
         return res.status(401).json({ error: 'Unauthorized' })
       }
 
@@ -89,6 +90,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
 
       const key = character.profileId || character.id
+      if (role === 'guest' && !GUEST_PROFILE_IDS.has(key)) {
+        return res.status(403).json({ error: 'Guests can only edit guest profiles' })
+      }
       const saved: StoredCharacter = {
         ...character,
         updatedAt: new Date().toISOString(),

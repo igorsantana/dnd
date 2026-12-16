@@ -31,6 +31,7 @@ import { AvatarFrame } from './AvatarFrame'
 import { SnesAccentProvider } from '../contexts/SnesAccentContext'
 import { profileToSnesColor, snesTextClass } from '../lib/snes'
 import { getActiveNoticeForProfile, getNoticeFromCharacter, dismissLevelUpNoticeForProfile } from '../lib/level-up-store'
+import { CharacterSummary } from './CharacterSummary'
 
 const ABILITY_LABELS: { key: keyof Character['abilities']; label: string }[] = [
   { key: 'strength', label: 'FOR' },
@@ -330,6 +331,46 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
   }
 
   const isCaster = isCasterClass(profile.characterClass)
+  const isReadOnlyForGuest = includeGuests && !profile.guestOnly
+
+  if (isReadOnlyForGuest) {
+    return (
+      <SnesAccentProvider color={snesColor}>
+        <div className="app-shell app-sheet min-h-screen bg-black">
+          <div className="sheet-page">
+            {cloudHint && (
+              <p className="text-galaxy-color sheet-cloud-hint mb-4">{cloudHint}</p>
+            )}
+            <div className="sheet-header-actions mb-4">
+              <button
+                type="button"
+                className="snes-link text-galaxy-color sheet-back-link"
+                onClick={backToPicker}
+              >
+                {pt.partyShared.back}
+              </button>
+            </div>
+            <div className="sheet-header mb-6">
+              <AvatarFrame src={profile.image} alt={profile.characterName} size="lg" />
+              <div className="sheet-header-text">
+                <h1 className={snesTextClass(snesColor)}>{profile.characterName}</h1>
+                <p className="text-galaxy-color">{profile.playerName}</p>
+                <p className="text-galaxy-color opacity-80">
+                  {profile.classLabel}
+                  {profile.subclassLabel ? ` · ${profile.subclassLabel}` : ''}
+                  {` · ${t.fields.level} ${character.level}`}
+                </p>
+              </div>
+            </div>
+            <div className="snes-container snes-panel has-grey-bg">
+              <CharacterSummary character={character} />
+            </div>
+          </div>
+        </div>
+      </SnesAccentProvider>
+    )
+  }
+
   const classSectionProps = {
     characterClass: profile.characterClass,
     subclassId: profile.subclassId,
