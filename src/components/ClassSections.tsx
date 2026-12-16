@@ -8,9 +8,13 @@ import {
   classLevelForFeatures,
   effectiveMaxChoices,
   getAttacksPerTurn,
+  martialArtsDie,
+  monkKiPoints,
+  monkUnarmoredMovementBonus,
   parseLevel,
   resolveFeatures,
   resolveWarlockFeatures,
+  sneakAttackDice,
   songOfRestDie,
 } from '../lib/class-features'
 import { proficiencyBonusForLevel } from '../data/spell-slots'
@@ -169,7 +173,8 @@ export function ClassFeatureSection({
   const features = resolveFeatures(characterClass, subclassId, classLevel)
   const warlockFeatures = warlockLevel > 0 ? resolveWarlockFeatures(warlockLevel) : []
   const attacksPerTurn = getAttacksPerTurn(characterClass, classLevel)
-  const showAttacksPerTurn = characterClass === 'fighter' || characterClass === 'ranger'
+  const showAttacksPerTurn =
+    characterClass === 'fighter' || characterClass === 'ranger' || characterClass === 'monk'
   const choices = character.classFeatures.choices ?? {}
 
   function updateFeature(key: keyof ClassFeatures, value: string | boolean) {
@@ -257,6 +262,66 @@ export function ClassFeatureSection({
           <StatDisplay
             label={featureLabel(feature)}
             value={`+${hpBonus} PV`}
+            detail={featureDetail(feature)}
+          />
+        </div>
+      )
+    }
+
+    if (feature.id === 'sneakAttack') {
+      return (
+        <div key={feature.id} className="feature-block">
+          <StatDisplay
+            label={featureLabel(feature)}
+            value={sneakAttackDice(classLevel)}
+            detail={featureDetail(feature)}
+          />
+        </div>
+      )
+    }
+
+    if (feature.id === 'martialArts') {
+      return (
+        <div key={feature.id} className="feature-block">
+          <StatDisplay
+            label={featureLabel(feature)}
+            value={martialArtsDie(classLevel)}
+            detail={featureDetail(feature)}
+          />
+        </div>
+      )
+    }
+
+    if (feature.id === 'kiPoints') {
+      return (
+        <div key={feature.id} className="feature-block">
+          <StatDisplay
+            label={featureLabel(feature)}
+            value={`${monkKiPoints(classLevel)} pts`}
+            detail={featureDetail(feature)}
+          />
+        </div>
+      )
+    }
+
+    if (feature.id === 'unarmoredMovement') {
+      return (
+        <div key={feature.id} className="feature-block">
+          <StatDisplay
+            label={featureLabel(feature)}
+            value={monkUnarmoredMovementBonus(classLevel)}
+            detail={featureDetail(feature)}
+          />
+        </div>
+      )
+    }
+
+    if (feature.id === 'wholenessOfBody') {
+      return (
+        <div key={feature.id} className="feature-block">
+          <StatDisplay
+            label={featureLabel(feature)}
+            value={`${classLevel * 3} PV`}
             detail={featureDetail(feature)}
           />
         </div>

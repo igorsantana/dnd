@@ -1,4 +1,4 @@
-export type CharacterClass = 'wizard' | 'bard' | 'ranger' | 'fighter'
+export type CharacterClass = 'wizard' | 'bard' | 'ranger' | 'fighter' | 'rogue' | 'monk'
 
 export type SubclassId =
   | 'abjuration'
@@ -8,6 +8,7 @@ export type SubclassId =
   | 'gloomStalker'
   | 'battleMaster'
   | 'samurai'
+  | 'openHand'
 
 export interface PlayerProfile {
   id: string
@@ -15,10 +16,11 @@ export interface PlayerProfile {
   characterName: string
   characterClass: CharacterClass
   classLabel: string
-  subclassId: SubclassId
+  subclassId?: SubclassId
   subclassLabel: string
   image: string
   accentColor: string
+  guestOnly?: boolean
 }
 
 export const PLAYER_PROFILES: PlayerProfile[] = [
@@ -77,8 +79,36 @@ export const PLAYER_PROFILES: PlayerProfile[] = [
     image: '/profiles/leozin.png',
     accentColor: '#f0a030',
   },
+  {
+    id: 'leozin-ladino',
+    playerName: 'Leozin',
+    characterName: 'Personagem do Leozin',
+    characterClass: 'rogue',
+    classLabel: 'Ladino',
+    subclassLabel: '',
+    image: '/profiles/ladino.svg',
+    accentColor: '#55f7ff',
+    guestOnly: true,
+  },
+  {
+    id: 'akebono',
+    playerName: 'Convidado',
+    characterName: 'Akebono "Big Big"',
+    characterClass: 'monk',
+    classLabel: 'Monge',
+    subclassId: 'openHand',
+    subclassLabel: 'Caminho da Mão Aberta',
+    image: '/profiles/akebono.png',
+    accentColor: '#ff7733',
+    guestOnly: true,
+  },
 ]
 
 export function getProfileById(id: string): PlayerProfile | undefined {
   return PLAYER_PROFILES.find((p) => p.id === id)
+}
+
+export function getVisibleProfiles(includeGuests: boolean): PlayerProfile[] {
+  if (includeGuests) return PLAYER_PROFILES
+  return PLAYER_PROFILES.filter((p) => !p.guestOnly)
 }

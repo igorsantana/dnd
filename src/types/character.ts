@@ -172,7 +172,204 @@ export function defaultClassFeatures(characterClass: CharacterClass): ClassFeatu
         extraAttack: '2',
         fightingStyle: '',
       }
+    case 'rogue':
+      return {}
+    case 'monk':
+      return { extraAttack: '2' }
   }
+}
+
+export function createGuestCharacterPreset(profileId: string): Partial<Character> | null {
+  if (profileId === 'leozin-ladino') {
+    return {
+      id: 'c0a1e021-7ad1-4000-8000-000000000006',
+      profileId: 'leozin-ladino',
+      name: 'Personagem do Leozin',
+      playerName: 'Leozin',
+      class: 'Ladino',
+      subclass: '',
+      race: '',
+      background: 'Criminoso',
+      level: '6',
+      alignment: 'Neutro',
+      abilities: {
+        strength: '10',
+        dexterity: '18',
+        constitution: '14',
+        intelligence: '13',
+        wisdom: '12',
+        charisma: '14',
+      },
+      hpMax: '45',
+      hpCurrent: '45',
+      armorClass: '16',
+      speed: '30',
+      initiative: '+4',
+      proficiencyBonus: '+3',
+      attacks: [
+        {
+          id: 'rogue-rapier-1',
+          name: 'Rapieira (Acuidade)',
+          bonus: '+7',
+          damage: '1d8+4',
+          damageType: 'Perfurante',
+          notes: '+3d6 Ataque Furtivo (1×/turno com vantagem ou aliado a 1,5 m)',
+        },
+        {
+          id: 'rogue-shortbow-1',
+          name: 'Arco Curto',
+          bonus: '+7',
+          damage: '1d6+4',
+          damageType: 'Perfurante',
+          notes: 'Alcance 24/96 m · +3d6 Ataque Furtivo',
+        },
+        {
+          id: 'rogue-dagger-1',
+          name: 'Adaga (Mão Inábil / Arremesso)',
+          bonus: '+7',
+          damage: '1d4+4',
+          damageType: 'Perfurante',
+          notes: 'Leve, Acuidade, Arremesso (6/18 m)',
+        },
+      ],
+      inventory: [
+        {
+          id: 'rogue-inv-1',
+          name: 'Armadura de Couro Batido',
+          quantity: '1',
+          notes: 'CA 12 + DES (16)',
+          personal: true,
+        },
+        {
+          id: 'rogue-inv-2',
+          name: 'Ferramentas de Ladrão',
+          quantity: '1',
+          notes: 'Proficiência dobrada (Especialização)',
+          personal: true,
+        },
+        {
+          id: 'rogue-inv-3',
+          name: 'Rapieira & 2 Adagas',
+          quantity: '1',
+          notes: 'Armas de acuidade',
+          personal: true,
+        },
+        {
+          id: 'rogue-inv-4',
+          name: 'Arco Curto + Aljava (20 flechas)',
+          quantity: '1',
+          notes: '',
+          personal: true,
+        },
+        {
+          id: 'rogue-inv-5',
+          name: 'Pacote de Assaltante',
+          quantity: '1',
+          notes: 'Corda de seda, pé de cabra, lanterna coberta, estrepes',
+          personal: true,
+        },
+      ],
+      classFeatures: {
+        choices: {
+          rogueExpertise: ['stealth', 'sleightOfHand', 'perception', 'thievesTools'],
+        },
+      },
+      notes:
+        'Ladino Nível 6 (subclasse ainda em definição — recursos de arquétipo do 3º nível em aberto).\n• Ataque Furtivo: 3d6\n• Ação Ardilosa (ação bônus): Disparada, Desengajar ou Esconder-se\n• Esquiva Sobrenatural (reação): reduz o dano de um ataque que você vê pela metade\n• Especialização (4 escolhas): Furtividade, Prestidigitação, Percepção e Ferramentas de Ladrão.',
+    }
+  }
+
+  if (profileId === 'akebono') {
+    return {
+      id: 'a4eb0b00-6060-4000-8000-000000000006',
+      profileId: 'akebono',
+      name: 'Akebono "Big Big"',
+      playerName: 'Convidado',
+      class: 'Monge',
+      subclass: 'Caminho da Mão Aberta',
+      race: 'Firbolg',
+      background: 'Cozinheiro / Eremita',
+      level: '6',
+      alignment: 'Neutro e Bom',
+      abilities: {
+        strength: '14',
+        dexterity: '18',
+        constitution: '14',
+        intelligence: '10',
+        wisdom: '16',
+        charisma: '10',
+      },
+      hpMax: '45',
+      hpCurrent: '45',
+      armorClass: '17',
+      speed: '45',
+      initiative: '+4',
+      proficiencyBonus: '+3',
+      attacks: [
+        {
+          id: 'monk-unarmed-1',
+          name: 'Golpe Desarmado (Artes Marciais / Ki)',
+          bonus: '+7',
+          damage: '1d6+4',
+          damageType: 'Concussão (Mágico)',
+          notes: '2 ataques na ação + 1 golpe na ação bônus (ou 2 com Rajada de Golpes por 1 Ki)',
+        },
+        {
+          id: 'monk-cauldron-1',
+          name: 'Caldeirão Pesado / Bastão (Arma de Monge)',
+          bonus: '+7',
+          damage: '1d8+4',
+          damageType: 'Concussão',
+          notes: 'Versátil (1d8 com duas mãos / 1d6 com uma mão)',
+        },
+        {
+          id: 'monk-dart-1',
+          name: 'Dardo Arremessado',
+          bonus: '+7',
+          damage: '1d6+4',
+          damageType: 'Perfurante',
+          notes: 'Alcance 6/18 m',
+        },
+      ],
+      inventory: [
+        {
+          id: 'monk-inv-1',
+          name: 'Caldeirão de Ferro Amassado',
+          quantity: '1',
+          notes: 'Utensílio de cozinheiro e arma improvisada/bastão de monge',
+          personal: true,
+        },
+        {
+          id: 'monk-inv-2',
+          name: 'Avental Pesado & Utensílios de Cozinha',
+          quantity: '1',
+          notes: 'Temperos, concha de ferro e ervas da montanha',
+          personal: true,
+        },
+        {
+          id: 'monk-inv-3',
+          name: 'Dardos',
+          quantity: '10',
+          notes: '',
+          personal: true,
+        },
+        {
+          id: 'monk-inv-4',
+          name: 'Pacote de Explorador',
+          quantity: '1',
+          notes: 'Mochila, saco de dormir, rações, cantil e 15 m de corda',
+          personal: true,
+        },
+      ],
+      classFeatures: {
+        extraAttack: '2',
+      },
+      notes:
+        'Monge Nível 6 — Caminho da Mão Aberta (Way of the Open Hand)\n• Defesa sem Armadura: CA 17 (10 + 4 DES + 3 SAB)\n• Movimento sem Armadura: +15 ft (Deslocamento total: 45 ft / 13,5 m)\n• Pontos de Ki: 6 (descanso curto/longo) · CD de Ki: 14 (8 + 3 prof + 3 SAB)\n• Rajada de Golpes (1 Ki): 2 golpes desarmados como ação bônus\n• Técnica da Mão Aberta (em cada acerto da Rajada): CD 14 DES ou fica Caído; CD 14 FOR ou empurrado 4,5 m; ou sem reações até seu próximo turno\n• Golpe Atordoante (1 Ki ao acertar): CD 14 CON ou fica Atordoado até o fim do seu próximo turno\n• Golpes Potencializados por Ki: ataques desarmados contam como mágicos\n• Integridade Corporal (ação, 1×/descanso longo): recupera 18 PV (3 × nível)\n• Defletir Projéteis (reação): reduz dano à distância em 1d10 + 10\n• Queda Lenta (reação): reduz dano de queda em 30.',
+    }
+  }
+
+  return null
 }
 
 export function createEmptyCharacter(): Character {

@@ -110,6 +110,11 @@ export const BATTLE_MASTER_MANEUVERS: FeatureOption[] = [
   { id: 'tripAttack', label: 'Ataque de Queda' },
 ]
 
+export const ROGUE_EXPERTISE_SKILLS: FeatureOption[] = [
+  ...BARD_EXPERTISE_SKILLS,
+  { id: 'thievesTools', label: 'Ferramentas de Ladrão' },
+]
+
 /** Catalog of features. Hidden entries exist for completeness but are filtered out. */
 export const CLASS_FEATURE_CATALOG: ClassFeatureDef[] = [
   // --- Bard ---
@@ -580,5 +585,142 @@ export const CLASS_FEATURE_CATALOG: ClassFeatureDef[] = [
     kind: 'info',
     labelKey: 'bottledRespite',
     detailKey: 'bottledRespiteDetail',
+  },
+
+  // --- Rogue (Ladino, base class features through level 6, no subclass) ---
+  {
+    id: 'sneakAttack',
+    characterClass: 'rogue',
+    minLevel: 1,
+    kind: 'info',
+    labelKey: 'sneakAttack',
+    detailKey: 'sneakAttackDetail',
+  },
+  {
+    id: 'rogueExpertise',
+    characterClass: 'rogue',
+    minLevel: 1,
+    kind: 'choice',
+    labelKey: 'rogueExpertise',
+    detailKey: 'rogueExpertiseDetail',
+    choiceKey: 'rogueExpertise',
+    maxChoices: 2,
+    options: ROGUE_EXPERTISE_SKILLS,
+  },
+  {
+    id: 'thievesCant',
+    characterClass: 'rogue',
+    minLevel: 1,
+    kind: 'info',
+    labelKey: 'thievesCant',
+    detailKey: 'thievesCantDetail',
+  },
+  {
+    id: 'cunningAction',
+    characterClass: 'rogue',
+    minLevel: 2,
+    kind: 'info',
+    labelKey: 'cunningAction',
+    detailKey: 'cunningActionDetail',
+  },
+  {
+    id: 'uncannyDodge',
+    characterClass: 'rogue',
+    minLevel: 5,
+    kind: 'info',
+    labelKey: 'uncannyDodge',
+    detailKey: 'uncannyDodgeDetail',
+  },
+  {
+    id: 'rogueExpertise6',
+    characterClass: 'rogue',
+    minLevel: 6,
+    kind: 'info',
+    labelKey: 'rogueExpertiseUpgrade',
+    detailKey: 'rogueExpertiseUpgradeDetail',
+  },
+
+  // --- Monk (Monge — Caminho da Mão Aberta / Way of the Open Hand, level 6) ---
+  {
+    id: 'unarmoredDefenseMonk',
+    characterClass: 'monk',
+    minLevel: 1,
+    kind: 'info',
+    labelKey: 'unarmoredDefenseMonk',
+    detailKey: 'unarmoredDefenseMonkDetail',
+  },
+  {
+    id: 'martialArts',
+    characterClass: 'monk',
+    minLevel: 1,
+    kind: 'info',
+    labelKey: 'martialArts',
+    detailKey: 'martialArtsDetail',
+  },
+  {
+    id: 'kiPoints',
+    characterClass: 'monk',
+    minLevel: 2,
+    kind: 'info',
+    labelKey: 'kiPoints',
+    detailKey: 'kiPointsDetail',
+  },
+  {
+    id: 'unarmoredMovement',
+    characterClass: 'monk',
+    minLevel: 2,
+    kind: 'info',
+    labelKey: 'unarmoredMovement',
+    detailKey: 'unarmoredMovementDetail',
+  },
+  {
+    id: 'deflectMissiles',
+    characterClass: 'monk',
+    minLevel: 3,
+    kind: 'info',
+    labelKey: 'deflectMissiles',
+    detailKey: 'deflectMissilesDetail',
+  },
+  {
+    id: 'openHandTechnique',
+    characterClass: 'monk',
+    subclassId: 'openHand',
+    minLevel: 3,
+    kind: 'info',
+    labelKey: 'openHandTechnique',
+    detailKey: 'openHandTechniqueDetail',
+  },
+  {
+    id: 'slowFall',
+    characterClass: 'monk',
+    minLevel: 4,
+    kind: 'info',
+    labelKey: 'slowFall',
+    detailKey: 'slowFallDetail',
+  },
+  {
+    id: 'stunningStrike',
+    characterClass: 'monk',
+    minLevel: 5,
+    kind: 'info',
+    labelKey: 'stunningStrike',
+    detailKey: 'stunningStrikeDetail',
+  },
+  {
+    id: 'kiEmpoweredStrikes',
+    characterClass: 'monk',
+    minLevel: 6,
+    kind: 'info',
+    labelKey: 'kiEmpoweredStrikes',
+    detailKey: 'kiEmpoweredStrikesDetail',
+  },
+  {
+    id: 'wholenessOfBody',
+    characterClass: 'monk',
+    subclassId: 'openHand',
+    minLevel: 6,
+    kind: 'info',
+    labelKey: 'wholenessOfBody',
+    detailKey: 'wholenessOfBodyDetail',
   },
 ]

@@ -7,8 +7,12 @@ import {
   choiceLabels,
   classLevelForFeatures,
   getAttacksPerTurn,
+  martialArtsDie,
+  monkKiPoints,
+  monkUnarmoredMovementBonus,
   parseLevel,
   resolveFeatures,
+  sneakAttackDice,
   songOfRestDie,
 } from '../lib/class-features'
 import type { ClassFeatureDef } from '../data/class-features'
@@ -91,7 +95,11 @@ function classFeatureRows(
   const rows: { label: string; value: string }[] = []
   const choices = features.choices ?? {}
 
-  if (characterClass === 'fighter' || characterClass === 'ranger') {
+  if (
+    characterClass === 'fighter' ||
+    characterClass === 'ranger' ||
+    characterClass === 'monk'
+  ) {
     rows.push({
       label: t.attacksPerTurn,
       value: String(getAttacksPerTurn(characterClass, level)),
@@ -156,6 +164,46 @@ function classFeatureRows(
       rows.push({
         label: featureLabel(feature),
         value: `+${halfProf}`,
+      })
+      continue
+    }
+
+    if (feature.id === 'sneakAttack') {
+      rows.push({
+        label: featureLabel(feature),
+        value: sneakAttackDice(level),
+      })
+      continue
+    }
+
+    if (feature.id === 'martialArts') {
+      rows.push({
+        label: featureLabel(feature),
+        value: martialArtsDie(level),
+      })
+      continue
+    }
+
+    if (feature.id === 'kiPoints') {
+      rows.push({
+        label: featureLabel(feature),
+        value: `${monkKiPoints(level)} pts`,
+      })
+      continue
+    }
+
+    if (feature.id === 'unarmoredMovement') {
+      rows.push({
+        label: featureLabel(feature),
+        value: monkUnarmoredMovementBonus(level),
+      })
+      continue
+    }
+
+    if (feature.id === 'wholenessOfBody') {
+      rows.push({
+        label: featureLabel(feature),
+        value: `${parseLevel(level) * 3} PV`,
       })
       continue
     }

@@ -1,18 +1,27 @@
-export type AuthRole = 'player' | 'admin'
+export type AuthRole = 'player' | 'guest' | 'admin'
 
 const SESSION_KEY = 'dnd-auth-role'
 const PROFILE_KEY = 'dnd-profile-id'
 
-function envPassword(name: 'VITE_PLAYER_PASSWORD' | 'VITE_ADMIN_PASSWORD', fallback: string): string {
+function envPassword(
+  name: 'VITE_PLAYER_PASSWORD' | 'VITE_GUEST_PASSWORD' | 'VITE_ADMIN_PASSWORD',
+  fallback: string,
+): string {
   const value = import.meta.env[name]
   return typeof value === 'string' && value.trim() ? value.trim() : fallback
 }
 
 const PLAYER_PASSWORD = envPassword('VITE_PLAYER_PASSWORD', 'calzone')
-const ADMIN_PASSWORD = envPassword('VITE_ADMIN_PASSWORD', 'calzoneduplo')
+const GUEST_PASSWORD = envPassword('VITE_GUEST_PASSWORD', 'calzoneconvidado')
+const ADMIN_PASSWORD = envPassword('VITE_ADMIN_PASSWORD', 'calzoneadmin')
+const LEGACY_ADMIN_PASSWORD = 'calzoneduplo'
 
 export function getPlayerPassword(): string {
   return PLAYER_PASSWORD
+}
+
+export function getGuestPassword(): string {
+  return GUEST_PASSWORD
 }
 
 export function getAdminPassword(): string {
@@ -21,14 +30,15 @@ export function getAdminPassword(): string {
 
 export function authenticate(password: string): AuthRole | null {
   const value = password.trim()
-  if (value === ADMIN_PASSWORD) return 'admin'
+  if (value === ADMIN_PASSWORD || value === LEGACY_ADMIN_PASSWORD) return 'admin'
+  if (value === GUEST_PASSWORD) return 'guest'
   if (value === PLAYER_PASSWORD) return 'player'
   return null
 }
 
 export function getSessionRole(): AuthRole | null {
   const role = sessionStorage.getItem(SESSION_KEY)
-  if (role === 'player' || role === 'admin') return role
+  if (role === 'player' || role === 'guest' || role === 'admin') return role
   return null
 }
 

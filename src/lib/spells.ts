@@ -7,6 +7,8 @@ const CLASS_FILTER: Record<CharacterClass, string> = {
   bard: 'Bard',
   ranger: 'Ranger',
   fighter: '',
+  rogue: '',
+  monk: '',
 }
 
 /** Genie (Djinni) expanded spell list granted at Warlock 1 (2014). */

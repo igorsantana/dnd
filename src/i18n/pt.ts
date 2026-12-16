@@ -14,6 +14,7 @@ export const pt = {
     subtitle: 'Escolha seu perfil para abrir a ficha do personagem.',
     player: 'Jogador',
     character: 'Personagem',
+    guestsTitle: 'Convidados',
     utilitiesTitle: 'Utilidades',
     recapNews: 'Recap/News',
     notesTile: 'Anotações',
@@ -290,6 +291,54 @@ export const pt = {
     geniesWrathDetail: '1× por turno, ao acertar um ataque, adicione +PB de dano de trovão',
     bottledRespite: 'Descanso Engarrafado',
     bottledRespiteDetail: 'Ação: você e aliados entram no recipiente para descansar em espaço extradimensional',
+    sneakAttack: 'Ataque Furtivo (Sneak Attack)',
+    sneakAttackDetail:
+      '1× por turno: dano extra em ataque com arma de acuidade ou à distância com vantagem ou aliado a 1,5 m do alvo',
+    rogueExpertise: 'Especialização (Expertise)',
+    rogueExpertiseDetail:
+      'Dobre seu bônus de proficiência nas perícias escolhidas (2 no nível 1 + 2 no nível 6)',
+    thievesCant: 'Gíria de Ladrão (Thieves’ Cant)',
+    thievesCantDetail:
+      'Código secreto de sinais, jargões e símbolos ocultos compreendido por ladinos',
+    cunningAction: 'Ação Ardilosa (Cunning Action)',
+    cunningActionDetail:
+      'Ação bônus em cada turno de combate: Disparada (Dash), Desengajar (Disengage) ou Esconder-se (Hide)',
+    uncannyDodge: 'Esquiva Sobrenatural (Uncanny Dodge)',
+    uncannyDodgeDetail:
+      'Reação: quando um atacante que você possa ver acertar você com um ataque, reduza o dano pela metade',
+    rogueExpertiseUpgrade: 'Especialização Adicional (Nível 6)',
+    rogueExpertiseUpgradeDetail:
+      'Escolha mais 2 perícias (ou Ferramentas de Ladrão) para dobrar o bônus de proficiência (total: 4)',
+    unarmoredDefenseMonk: 'Defesa sem Armadura (Monge)',
+    unarmoredDefenseMonkDetail:
+      'Sem armadura e sem escudo: CA = 10 + modificador de Destreza + modificador de Sabedoria',
+    martialArts: 'Artes Marciais',
+    martialArtsDetail:
+      'Use DES em ataques desarmados/armas de monge; dado de dano marcial; 1 golpe desarmado como ação bônus',
+    kiPoints: 'Ki (Pontos de Ki)',
+    kiPointsDetail:
+      'Recupera no descanso curto/longo · CD de Ki = 8 + proficiência + SAB · Rajada de Golpes, Defesa Paciente ou Passo do Vento (1 Ki)',
+    unarmoredMovement: 'Movimento sem Armadura',
+    unarmoredMovementDetail:
+      'Deslocamento aumenta enquanto não estiver usando armadura nem escudo',
+    deflectMissiles: 'Defletir Projéteis',
+    deflectMissilesDetail:
+      'Reação: reduza dano de ataque à distância com arma em 1d10 + DES + nível de monge (a 0: 1 Ki para arremessar de volta)',
+    openHandTechnique: 'Técnica da Mão Aberta',
+    openHandTechniqueDetail:
+      'Ao acertar com Rajada de Golpes, imponha: DES (derrubar / prone), FOR (empurrar 4,5 m) ou sem reações até seu próximo turno',
+    slowFall: 'Queda Lenta',
+    slowFallDetail:
+      'Reação: reduza o dano de queda em 5 × seu nível de monge',
+    stunningStrike: 'Golpe Atordoante (Stunning Strike)',
+    stunningStrikeDetail:
+      'Ao acertar com arma corpo a corpo ou golpe desarmado: gaste 1 Ki → salvaguarda de CON ou alvo fica Atordoado até o fim do seu próximo turno',
+    kiEmpoweredStrikes: 'Golpes Potencializados por Ki',
+    kiEmpoweredStrikesDetail:
+      'Seus golpes desarmados contam como mágicos para superar resistência e imunidade a ataques não mágicos',
+    wholenessOfBody: 'Integridade Corporal (Wholeness of Body)',
+    wholenessOfBodyDetail:
+      'Ação: recupere PV iguais a 3 × seu nível de monge (1× por descanso longo)',
   },
   levelUp: {
     adminAction: 'Subir todos de nível',

@@ -15,5 +15,5 @@ export default function App() {
     return <AdminPanel onLogout={() => setRole(null)} />
   }
 
-  return <PlayerSheet />
+  return <PlayerSheet includeGuests={role === 'guest'} />
 }

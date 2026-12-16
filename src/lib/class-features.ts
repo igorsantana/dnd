@@ -53,13 +53,45 @@ export function songOfRestDie(level: string | number): string {
 /** Attacks per Attack action for martial classes (Extra Attack at 5). */
 export function getAttacksPerTurn(characterClass: CharacterClass, level: string | number): number {
   const lvl = parseLevel(level)
-  if (characterClass === 'fighter' || characterClass === 'ranger') {
+  if (characterClass === 'fighter' || characterClass === 'ranger' || characterClass === 'monk') {
     if (lvl >= 20 && characterClass === 'fighter') return 4
     if (lvl >= 11 && characterClass === 'fighter') return 3
     if (lvl >= 5) return 2
     return 1
   }
   return 1
+}
+
+/** Rogue Sneak Attack dice by rogue level (PHB: ceil(level / 2) d6). */
+export function sneakAttackDice(level: string | number): string {
+  const lvl = parseLevel(level)
+  return `${Math.max(1, Math.ceil(lvl / 2))}d6`
+}
+
+/** Monk Martial Arts die by monk level (PHB). */
+export function martialArtsDie(level: string | number): string {
+  const lvl = parseLevel(level)
+  if (lvl >= 17) return '1d10'
+  if (lvl >= 11) return '1d8'
+  if (lvl >= 5) return '1d6'
+  return '1d4'
+}
+
+/** Monk Ki points by monk level (PHB: equal to monk level from level 2). */
+export function monkKiPoints(level: string | number): number {
+  const lvl = parseLevel(level)
+  return lvl >= 2 ? lvl : 0
+}
+
+/** Monk Unarmored Movement bonus in feet by monk level (PHB). */
+export function monkUnarmoredMovementBonus(level: string | number): string {
+  const lvl = parseLevel(level)
+  if (lvl >= 18) return '+30 ft (+9 m)'
+  if (lvl >= 14) return '+25 ft (+7,5 m)'
+  if (lvl >= 10) return '+20 ft (+6 m)'
+  if (lvl >= 6) return '+15 ft (+4,5 m)'
+  if (lvl >= 2) return '+10 ft (+3 m)'
+  return '+0 ft'
 }
 
 export function resolveFeatures(
@@ -112,6 +144,10 @@ export function effectiveMaxChoices(feature: ClassFeatureDef, level: string | nu
   }
   if (feature.choiceKey === 'bardExpertise') {
     if (lvl >= 10) return 4
+    return 2
+  }
+  if (feature.choiceKey === 'rogueExpertise') {
+    if (lvl >= 6) return 4
     return 2
   }
   if (feature.choiceKey === 'battleMasterManeuvers') {

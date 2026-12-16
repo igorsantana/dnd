@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Attack, Character, InventoryItem, MagicItem } from '../types/character'
-import { createEmptyCharacter, mergeCharacterDefaults } from '../types/character'
+import { createEmptyCharacter, createGuestCharacterPreset, mergeCharacterDefaults } from '../types/character'
 import { getProfileById, type PlayerProfile } from '../data/profiles'
 import { cacheCharacter, loadAllCharacters, saveCharacter } from '../lib/storage'
 import {
@@ -42,6 +42,7 @@ const ABILITY_LABELS: { key: keyof Character['abilities']; label: string }[] = [
 ]
 
 function createCharacterForProfile(profile: PlayerProfile): Character {
+  const preset = createGuestCharacterPreset(profile.id)
   return mergeCharacterDefaults(
     {
       ...createEmptyCharacter(),
@@ -49,6 +50,7 @@ function createCharacterForProfile(profile: PlayerProfile): Character {
       playerName: profile.playerName,
       name: profile.characterName,
       class: profile.classLabel,
+      ...preset,
     },
     profile.characterClass,
     profile.classLabel,
@@ -81,8 +83,14 @@ function normalizeForProfile(profile: PlayerProfile, character: Character): Char
   )
 }
 
-export function PlayerSheet() {
-  const [profileId, setProfileId] = useState<string | null>(() => getSessionProfile())
+export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean }) {
+  const [profileId, setProfileId] = useState<string | null>(() => {
+    const saved = getSessionProfile()
+    if (!saved) return null
+    const prof = getProfileById(saved)
+    if (!prof || (prof.guestOnly && !includeGuests)) return null
+    return saved
+  })
   const [sharedPage, setSharedPage] = useState<SharedPageId | null>(null)
   const [character, setCharacter] = useState<Character>(createEmptyCharacter)
   const [ready, setReady] = useState(false)
@@ -145,12 +153,16 @@ export function PlayerSheet() {
 
   useEffect(() => {
     const savedId = getSessionProfile()
-    if (savedId && getProfileById(savedId)) {
+    const savedProf = savedId ? getProfileById(savedId) : undefined
+    if (savedId && savedProf && (!savedProf.guestOnly || includeGuests)) {
       void loadProfile(savedId)
       return
     }
+    if (savedId && savedProf?.guestOnly && !includeGuests) {
+      clearSessionProfile()
+    }
     setReady(true)
-  }, [])
+  }, [includeGuests])
 
   function selectProfile(id: string) {
     setSharedPage(null)
@@ -300,7 +312,13 @@ export function PlayerSheet() {
   if (!ready && !profileId) return null
 
   if (!profileId || !profile) {
-    return <ProfilePicker onSelect={selectProfile} onSelectShared={selectShared} />
+    return (
+      <ProfilePicker
+        includeGuests={includeGuests}
+        onSelect={selectProfile}
+        onSelectShared={selectShared}
+      />
+    )
   }
 
   if (loadingProfile) {

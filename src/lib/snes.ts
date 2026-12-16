@@ -40,6 +40,8 @@ export function profileToSnesColor(profileId: string): SnesColor {
     keiti: 'nature',
     rafael: 'plumber',
     leozin: 'sunshine',
+    'leozin-ladino': 'turquoise',
+    akebono: 'ember',
   }
   return map[profileId] ?? 'galaxy'
 }

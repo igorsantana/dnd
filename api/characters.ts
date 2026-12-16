@@ -2,7 +2,15 @@
 import { authRole, getRedis, redisConfigured } from './_auth.js'
 
 const INDEX_KEY = 'dnd:character-index'
-const PROFILE_IDS = new Set(['honda', 'antunes', 'keiti', 'rafael', 'leozin'])
+const PROFILE_IDS = new Set([
+  'honda',
+  'antunes',
+  'keiti',
+  'rafael',
+  'leozin',
+  'leozin-ladino',
+  'akebono',
+])
 
 interface StoredCharacter {
   id: string

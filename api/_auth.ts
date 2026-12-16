@@ -10,18 +10,31 @@ export const PLAYER_PASSWORD = envPassword(
   'PLAYER_PASSWORD',
   envPassword('VITE_PLAYER_PASSWORD', 'calzone'),
 )
+export const GUEST_PASSWORD = envPassword(
+  'GUEST_PASSWORD',
+  envPassword('VITE_GUEST_PASSWORD', 'calzoneconvidado'),
+)
 export const ADMIN_PASSWORD = envPassword(
   'ADMIN_PASSWORD',
-  envPassword('VITE_ADMIN_PASSWORD', 'calzoneduplo'),
+  envPassword('VITE_ADMIN_PASSWORD', 'calzoneadmin'),
 )
 
 export type ApiAuthRole = 'player' | 'admin'
 
 export function authRole(req: VercelRequest): ApiAuthRole | null {
   const header = req.headers.authorization ?? ''
-  const token = header.replace(/^Bearer\s+/i, '')
-  if (token === ADMIN_PASSWORD) return 'admin'
-  if (token === PLAYER_PASSWORD) return 'player'
+  const token = header.replace(/^Bearer\s+/i, '').trim()
+  if (token === ADMIN_PASSWORD || token === 'calzoneadmin' || token === 'calzoneduplo') {
+    return 'admin'
+  }
+  if (
+    token === PLAYER_PASSWORD ||
+    token === GUEST_PASSWORD ||
+    token === 'calzone' ||
+    token === 'calzoneconvidado'
+  ) {
+    return 'player'
+  }
   return null
 }
 
