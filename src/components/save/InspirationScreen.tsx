@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import Particles, { ParticlesProvider } from '@tsparticles/react'
 import type { Engine, ISourceOptions } from '@tsparticles/engine'
 import { loadSlim } from '@tsparticles/slim'
@@ -195,6 +195,94 @@ function ArcaneSigilSvg({ className }: { className?: string }) {
   )
 }
 
+function PsychedelicSmokePriest({
+  side,
+  initialDelayMs,
+}: {
+  side: 'left' | 'right'
+  initialDelayMs: number
+}) {
+  const [pos, setPos] = useState(() => ({
+    top: side === 'left' ? 18 : 54,
+    offset: 12,
+    hue: side === 'left' ? 0 : 180,
+    cycle: 0,
+  }))
+
+  useEffect(() => {
+    let interval: ReturnType<typeof setInterval> | null = null
+    const startTimer = setTimeout(() => {
+      const randomize = () => {
+        setPos((prev) => ({
+          top: Math.floor(8 + Math.random() * 72),
+          offset: Math.floor(4 + Math.random() * 28),
+          hue: Math.floor(Math.random() * 360),
+          cycle: prev.cycle + 1,
+        }))
+      }
+      randomize()
+      interval = setInterval(randomize, 4400)
+    }, initialDelayMs)
+
+    return () => {
+      clearTimeout(startTimer)
+      if (interval) clearInterval(interval)
+    }
+  }, [initialDelayMs])
+
+  const smokePuffs = [0, 1, 2, 3, 4, 5, 6]
+
+  return (
+    <div
+      key={pos.cycle}
+      className={`psychedelic-priest-apparition is-${side}`}
+      style={
+        {
+          top: `${pos.top}%`,
+          [side]: `clamp(0.35rem, ${pos.offset * 0.12}vw, 3.5rem)`,
+          '--priest-hue': `${pos.hue}deg`,
+        } as CSSProperties
+      }
+      aria-hidden="true"
+    >
+      {/* Swirling psychedelic smoke cloud */}
+      <div className="psychedelic-smoke-cloud">
+        {smokePuffs.map((idx) => (
+          <span
+            key={idx}
+            className="psychedelic-smoke-puff"
+            style={{ '--puff-i': idx } as CSSProperties}
+          />
+        ))}
+      </div>
+
+      {/* Chromatic aberration ghost layers + main prismatic sprite */}
+      <div className="psychedelic-priest-figure">
+        <img
+          src="/sprites/high-priest-pipe.png"
+          alt=""
+          className="psychedelic-priest-ghost ghost-cyan"
+          draggable={false}
+        />
+        <img
+          src="/sprites/high-priest-pipe.png"
+          alt=""
+          className="psychedelic-priest-ghost ghost-magenta"
+          draggable={false}
+        />
+        <div className="psychedelic-priest-main">
+          <img
+            src="/sprites/high-priest-pipe.png"
+            alt=""
+            className="psychedelic-priest-img"
+            draggable={false}
+          />
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function InspirationScreen({ onBack }: InspirationScreenProps) {
   const [spellBurst, setSpellBurst] = useState(0)
 
@@ -218,6 +306,12 @@ export function InspirationScreen({ onBack }: InspirationScreenProps) {
           <span className="arcane-floating-rune rune-4">⚡</span>
           <span className="arcane-floating-rune rune-5">❖</span>
           <span className="arcane-floating-rune rune-6">✦</span>
+        </div>
+
+        {/* Left & Right psychedelic smoke apparitions */}
+        <div className="inspiration-side-apparitions" aria-hidden="true">
+          <PsychedelicSmokePriest side="left" initialDelayMs={0} />
+          <PsychedelicSmokePriest side="right" initialDelayMs={2200} />
         </div>
 
         <div className="inspiration-screen-inner">
