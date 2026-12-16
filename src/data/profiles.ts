@@ -86,7 +86,7 @@ export const PLAYER_PROFILES: PlayerProfile[] = [
     characterClass: 'rogue',
     classLabel: 'Ladino',
     subclassLabel: '',
-    image: '/profiles/ladino.svg',
+    image: '/profiles/leozin-ladino.png',
     accentColor: '#55f7ff',
     guestOnly: true,
   },
