@@ -82,6 +82,7 @@ function aggregateCurrency(characters: Character[]): Record<CoinKey, number> {
     platinum: 0,
   }
   for (const character of characters) {
+    if (!ownerFromCharacter(character)) continue
     const c = character.currency
     if (!c) continue
     totals.copper += parseCoin(c.copper)
@@ -144,7 +145,7 @@ function ownerFromCharacter(character: Character): OwnerRef | null {
       p.id === character.profileId,
   )
   const resolved = profile ?? fallback
-  if (!resolved) return null
+  if (!resolved || resolved.guestOnly) return null
   return {
     profileId: resolved.id,
     name: resolved.characterName,
