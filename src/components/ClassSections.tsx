@@ -423,6 +423,32 @@ export function ClassFeatureSection({
         </div>
       )}
 
+      {characterClass === 'warlock' && (
+        <div className="feature-block">
+          <div className="field-grid field-grid-2">
+            <Field
+              label={t.warlockPatron}
+              value={character.classFeatures.warlockPatron ?? ''}
+              onChange={(v) => updateFeature('warlockPatron', v)}
+              placeholder={t.warlockPatronPlaceholder}
+            />
+            <Field
+              label={t.pactMagicSlots}
+              value={character.classFeatures.pactMagicSlots ?? ''}
+              onChange={(v) => updateFeature('pactMagicSlots', v)}
+              placeholder={t.pactMagicSlotsPlaceholder}
+            />
+          </div>
+          <TextArea
+            label={t.warlockNotes}
+            value={character.classFeatures.warlockNotes ?? ''}
+            onChange={(v) => updateFeature('warlockNotes', v)}
+            rows={3}
+            placeholder="Invocações Místicas, Dádiva do Pacto, recursos do Patrono..."
+          />
+        </div>
+      )}
+
       {warlockFeatures.length > 0 && (
         <div className="feature-block warlock-feature">
           <p className="sheet-label warlock-feature-title">{t.warlockFeatures}</p>

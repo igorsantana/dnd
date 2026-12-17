@@ -1,4 +1,11 @@
-export type CharacterClass = 'wizard' | 'bard' | 'ranger' | 'fighter' | 'rogue' | 'monk'
+export type CharacterClass =
+  | 'wizard'
+  | 'bard'
+  | 'ranger'
+  | 'fighter'
+  | 'rogue'
+  | 'monk'
+  | 'warlock'
 
 export type SubclassId =
   | 'abjuration'
@@ -9,6 +16,7 @@ export type SubclassId =
   | 'battleMaster'
   | 'samurai'
   | 'openHand'
+  | 'genie'
 
 export interface PlayerProfile {
   id: string
@@ -100,6 +108,17 @@ export const PLAYER_PROFILES: PlayerProfile[] = [
     subclassLabel: 'Caminho da Mão Aberta',
     image: '/profiles/akebono.png',
     accentColor: '#ff7733',
+    guestOnly: true,
+  },
+  {
+    id: 'tripp',
+    playerName: 'Convidado',
+    characterName: 'Tripp von Aars',
+    characterClass: 'warlock',
+    classLabel: 'Bruxo',
+    subclassLabel: '',
+    image: '/profiles/tripp.svg',
+    accentColor: '#ff4da6',
     guestOnly: true,
   },
 ]

@@ -100,7 +100,7 @@ export function SpellPicker({
           <div className="spell-picker-options">
             {options.map((entry) => {
               const isSelected = selectedIds.has(entry.id)
-              const isWarlock = isWarlockCatalogEntry(entry)
+              const isWarlock = characterClass !== 'warlock' && isWarlockCatalogEntry(entry)
               return (
                 <button
                   key={entry.id}
@@ -128,7 +128,7 @@ export function SpellPicker({
         <PixelScrollList count={selected.length}>
           <ul className="spell-picker-selected">
             {selected.map((spell) => {
-              const isWarlock = isWarlockSpell(spell)
+              const isWarlock = characterClass !== 'warlock' && isWarlockSpell(spell)
               return (
                 <li key={spell.id} className="spell-picker-chip">
                   <span

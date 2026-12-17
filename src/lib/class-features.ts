@@ -109,7 +109,6 @@ export function resolveFeatures(
   })
 }
 
-/** Warlock class features (Genie patron) by warlock level. */
 export function resolveWarlockFeatures(level: string | number): ClassFeatureDef[] {
   const lvl = parseLevel(level)
   return CLASS_FEATURE_CATALOG.filter((feature) => {

@@ -152,6 +152,10 @@ export function defaultSpellSlotsForClass(characterClass: CharacterClass): Spell
         '1': { total: '4', used: '0' },
         '2': { total: '2', used: '0' },
       }
+    case 'warlock':
+      return {
+        '3': { total: '2', used: '0' },
+      }
     default:
       return {}
   }
@@ -176,6 +180,8 @@ export function defaultClassFeatures(characterClass: CharacterClass): ClassFeatu
       return {}
     case 'monk':
       return { extraAttack: '2' }
+    case 'warlock':
+      return { warlockPatron: '', pactMagicSlots: '2 espaços de 3º nível (descanso curto)', warlockNotes: '' }
   }
 }
 
@@ -366,6 +372,50 @@ export function createGuestCharacterPreset(profileId: string): Partial<Character
       },
       notes:
         'Monge Nível 6 — Caminho da Mão Aberta (Way of the Open Hand)\n• Defesa sem Armadura: CA 17 (10 + 4 DES + 3 SAB)\n• Movimento sem Armadura: +15 ft (Deslocamento total: 45 ft / 13,5 m)\n• Pontos de Ki: 6 (descanso curto/longo) · CD de Ki: 14 (8 + 3 prof + 3 SAB)\n• Rajada de Golpes (1 Ki): 2 golpes desarmados como ação bônus\n• Técnica da Mão Aberta (em cada acerto da Rajada): CD 14 DES ou fica Caído; CD 14 FOR ou empurrado 4,5 m; ou sem reações até seu próximo turno\n• Golpe Atordoante (1 Ki ao acertar): CD 14 CON ou fica Atordoado até o fim do seu próximo turno\n• Golpes Potencializados por Ki: ataques desarmados contam como mágicos\n• Integridade Corporal (ação, 1×/descanso longo): recupera 18 PV (3 × nível)\n• Defletir Projéteis (reação): reduz dano à distância em 1d10 + 10\n• Queda Lenta (reação): reduz dano de queda em 30.',
+    }
+  }
+
+  if (profileId === 'tripp') {
+    return {
+      id: '7d199b00-6060-4000-8000-000000000006',
+      profileId: 'tripp',
+      name: 'Tripp von Aars',
+      playerName: 'Convidado',
+      class: 'Bruxo',
+      subclass: '',
+      race: '',
+      background: '',
+      level: '6',
+      alignment: '',
+      abilities: {
+        strength: '10',
+        dexterity: '10',
+        constitution: '10',
+        intelligence: '10',
+        wisdom: '10',
+        charisma: '10',
+      },
+      hpMax: '',
+      hpCurrent: '',
+      armorClass: '',
+      speed: '30',
+      initiative: '',
+      proficiencyBonus: '+3',
+      spellAttackBonus: '',
+      spellSaveDC: '',
+      attacks: [],
+      magicItems: [],
+      inventory: [],
+      spells: [],
+      spellSlots: {
+        '3': { total: '2', used: '0' },
+      },
+      classFeatures: {
+        warlockPatron: '',
+        pactMagicSlots: '2 espaços de 3º nível (descanso curto)',
+        warlockNotes: '',
+      },
+      notes: '',
     }
   }
 

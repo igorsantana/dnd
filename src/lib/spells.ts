@@ -6,6 +6,7 @@ const CLASS_FILTER: Record<CharacterClass, string> = {
   wizard: 'Wizard',
   bard: 'Bard',
   ranger: 'Ranger',
+  warlock: 'Warlock',
   fighter: '',
   rogue: '',
   monk: '',

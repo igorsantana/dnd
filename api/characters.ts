@@ -10,8 +10,9 @@ const PROFILE_IDS = new Set([
   'leozin',
   'leozin-ladino',
   'akebono',
+  'tripp',
 ])
-const GUEST_PROFILE_IDS = new Set(['leozin-ladino', 'akebono'])
+const GUEST_PROFILE_IDS = new Set(['leozin-ladino', 'akebono', 'tripp'])
 
 interface StoredCharacter {
   id: string

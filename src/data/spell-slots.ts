@@ -62,6 +62,11 @@ export function spellSlotsForClassLevel(
   level: number,
 ): SpellSlots {
   const clamped = Math.max(1, Math.min(20, level))
+  if (characterClass === 'warlock') {
+    const slotLevel = clamped >= 9 ? 5 : clamped >= 7 ? 4 : clamped >= 5 ? 3 : clamped >= 3 ? 2 : 1
+    const count = clamped >= 17 ? 4 : clamped >= 11 ? 3 : clamped >= 2 ? 2 : 1
+    return { [String(slotLevel)]: { total: String(count), used: '0' } }
+  }
   let counts: number[] = []
   if (characterClass === 'wizard' || characterClass === 'bard') {
     counts = FULL_CASTER_SLOTS[clamped] ?? []

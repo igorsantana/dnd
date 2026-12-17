@@ -549,6 +549,7 @@ export const CLASS_FEATURE_CATALOG: ClassFeatureDef[] = [
   {
     id: 'geniePatron',
     characterClass: 'warlock',
+    subclassId: 'genie',
     minLevel: 1,
     kind: 'info',
     labelKey: 'geniePatron',
@@ -557,6 +558,7 @@ export const CLASS_FEATURE_CATALOG: ClassFeatureDef[] = [
   {
     id: 'expandedSpellList',
     characterClass: 'warlock',
+    subclassId: 'genie',
     minLevel: 1,
     kind: 'info',
     labelKey: 'expandedSpellList',
@@ -565,6 +567,7 @@ export const CLASS_FEATURE_CATALOG: ClassFeatureDef[] = [
   {
     id: 'geniesVessel',
     characterClass: 'warlock',
+    subclassId: 'genie',
     minLevel: 1,
     kind: 'info',
     labelKey: 'geniesVessel',
@@ -573,6 +576,7 @@ export const CLASS_FEATURE_CATALOG: ClassFeatureDef[] = [
   {
     id: 'geniesWrath',
     characterClass: 'warlock',
+    subclassId: 'genie',
     minLevel: 1,
     kind: 'info',
     labelKey: 'geniesWrath',
@@ -581,6 +585,7 @@ export const CLASS_FEATURE_CATALOG: ClassFeatureDef[] = [
   {
     id: 'bottledRespite',
     characterClass: 'warlock',
+    subclassId: 'genie',
     minLevel: 1,
     kind: 'info',
     labelKey: 'bottledRespite',
