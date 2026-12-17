@@ -15,6 +15,16 @@ const CLASS_FILTER: Record<CharacterClass, string> = {
 /** Genie (Djinni) expanded spell list granted at Warlock 1 (2014). */
 const GENIE_EXPANDED_SPELL_NAMES = new Set(['Detect Evil and Good', 'Thunderwave'])
 
+/** The Great Old One expanded spell list (1st–3rd level, PHB 2014). */
+const GOO_EXPANDED_SPELL_NAMES = new Set([
+  'Dissonant Whispers',
+  "Tasha's Hideous Laughter",
+  'Detect Thoughts',
+  'Phantasmal Force',
+  'Clairvoyance',
+  'Sending',
+])
+
 const spells = catalog as SpellCatalogEntry[]
 
 function matches(
@@ -43,7 +53,12 @@ function uniqueById(entries: SpellCatalogEntry[]): SpellCatalogEntry[] {
 export function getSpellsForClass(characterClass: CharacterClass): SpellCatalogEntry[] {
   const className = CLASS_FILTER[characterClass]
   if (!className) return []
-  return spells.filter((s) => s.classes.includes(className))
+  const base = spells.filter((s) => s.classes.includes(className))
+  if (characterClass === 'warlock') {
+    const gooExpanded = spells.filter((s) => GOO_EXPANDED_SPELL_NAMES.has(s.nameEn))
+    return uniqueById([...base, ...gooExpanded])
+  }
+  return base
 }
 
 /** Warlock spell list plus the Genie (Djinni) expanded spells. */

@@ -115,6 +115,7 @@ export function resolveWarlockFeatures(level: string | number): ClassFeatureDef[
     if (feature.hide) return false
     if (feature.characterClass !== 'warlock') return false
     if (feature.minLevel > lvl) return false
+    if (feature.subclassId && feature.subclassId !== 'genie') return false
     return true
   })
 }

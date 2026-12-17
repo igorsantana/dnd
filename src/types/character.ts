@@ -181,7 +181,11 @@ export function defaultClassFeatures(characterClass: CharacterClass): ClassFeatu
     case 'monk':
       return { extraAttack: '2' }
     case 'warlock':
-      return { warlockPatron: '', pactMagicSlots: '2 espaços de 3º nível (descanso curto)', warlockNotes: '' }
+      return {
+        warlockPatron: 'O Grande Antigo (The Great Old One)',
+        pactMagicSlots: '2 espaços de 3º nível (descanso curto)',
+        warlockNotes: '',
+      }
   }
 }
 
@@ -382,7 +386,7 @@ export function createGuestCharacterPreset(profileId: string): Partial<Character
       name: 'Tripp von Aars',
       playerName: 'Convidado',
       class: 'Bruxo',
-      subclass: '',
+      subclass: 'O Grande Antigo (The Great Old One)',
       race: '',
       background: '',
       level: '6',
@@ -411,7 +415,7 @@ export function createGuestCharacterPreset(profileId: string): Partial<Character
         '3': { total: '2', used: '0' },
       },
       classFeatures: {
-        warlockPatron: '',
+        warlockPatron: 'O Grande Antigo (The Great Old One)',
         pactMagicSlots: '2 espaços de 3º nível (descanso curto)',
         warlockNotes: '',
       },

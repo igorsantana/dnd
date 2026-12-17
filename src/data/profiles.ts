@@ -17,6 +17,7 @@ export type SubclassId =
   | 'samurai'
   | 'openHand'
   | 'genie'
+  | 'greatOldOne'
 
 export interface PlayerProfile {
   id: string
@@ -116,7 +117,8 @@ export const PLAYER_PROFILES: PlayerProfile[] = [
     characterName: 'Tripp von Aars',
     characterClass: 'warlock',
     classLabel: 'Bruxo',
-    subclassLabel: '',
+    subclassId: 'greatOldOne',
+    subclassLabel: 'O Grande Antigo (The Great Old One)',
     image: '/profiles/tripp.svg',
     accentColor: '#ff4da6',
     guestOnly: true,

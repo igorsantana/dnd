@@ -592,6 +592,60 @@ export const CLASS_FEATURE_CATALOG: ClassFeatureDef[] = [
     detailKey: 'bottledRespiteDetail',
   },
 
+  // --- Warlock: O Grande Antigo (The Great Old One, levels 1–6) ---
+  {
+    id: 'gooPatron',
+    characterClass: 'warlock',
+    subclassId: 'greatOldOne',
+    minLevel: 1,
+    kind: 'info',
+    labelKey: 'gooPatron',
+    detailKey: 'gooPatronDetail',
+  },
+  {
+    id: 'gooExpandedSpells',
+    characterClass: 'warlock',
+    subclassId: 'greatOldOne',
+    minLevel: 1,
+    kind: 'info',
+    labelKey: 'gooExpandedSpells',
+    detailKey: 'gooExpandedSpellsDetail',
+  },
+  {
+    id: 'awakenedMind',
+    characterClass: 'warlock',
+    subclassId: 'greatOldOne',
+    minLevel: 1,
+    kind: 'info',
+    labelKey: 'awakenedMind',
+    detailKey: 'awakenedMindDetail',
+  },
+  {
+    id: 'eldritchInvocations',
+    characterClass: 'warlock',
+    minLevel: 2,
+    kind: 'info',
+    labelKey: 'eldritchInvocations',
+    detailKey: 'eldritchInvocationsDetail',
+  },
+  {
+    id: 'pactBoon',
+    characterClass: 'warlock',
+    minLevel: 3,
+    kind: 'info',
+    labelKey: 'pactBoon',
+    detailKey: 'pactBoonDetail',
+  },
+  {
+    id: 'entropicWard',
+    characterClass: 'warlock',
+    subclassId: 'greatOldOne',
+    minLevel: 6,
+    kind: 'info',
+    labelKey: 'entropicWard',
+    detailKey: 'entropicWardDetail',
+  },
+
   // --- Rogue (Ladino, base class features through level 6, no subclass) ---
   {
     id: 'sneakAttack',

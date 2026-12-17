@@ -339,6 +339,24 @@ export const pt = {
     wholenessOfBody: 'Integridade Corporal (Wholeness of Body)',
     wholenessOfBodyDetail:
       'Ação: recupere PV iguais a 3 × seu nível de monge (1× por descanso longo)',
+    gooPatron: 'Patrono Transcendental: O Grande Antigo (The Great Old One)',
+    gooPatronDetail:
+      'Entidade ancestral do Reino Distante ou do vazio entre as estrelas',
+    gooExpandedSpells: 'Lista de Magias Expandida (Grande Antigo)',
+    gooExpandedSpellsDetail:
+      '1º: Sussurros Dissonantes, Riso Histérico de Tasha · 2º: Detectar Pensamentos, Força Fantasmagórica · 3º: Clarividência, Enviar Mensagem',
+    awakenedMind: 'Mente Desperta (Awakened Mind)',
+    awakenedMindDetail:
+      'Telepatia com qualquer criatura que você possa ver a até 9 m (30 ft); não precisa compartilhar idioma',
+    eldritchInvocations: 'Invocações Místicas (Eldritch Invocations)',
+    eldritchInvocationsDetail:
+      'Nível 6: 3 invocações místicas conhecidas',
+    pactBoon: 'Dádiva do Pacto (Pact Boon)',
+    pactBoonDetail:
+      'Pacto da Corrente, Pacto da Lâmina, Pacto do Tomo ou Pacto do Talismã',
+    entropicWard: 'Proteção Entrópica (Entropic Ward)',
+    entropicWardDetail:
+      'Reação: quando uma criatura faz jogada de ataque contra você, imponha desvantagem; se errar, seu próximo ataque contra ela tem vantagem até o fim do seu próximo turno (1× descanso curto/longo)',
   },
   levelUp: {
     adminAction: 'Subir todos de nível',
