@@ -5,11 +5,8 @@ import { fetchCharactersFromCloud } from '../lib/remote-storage'
 import { fetchPartyBag, pushPartyBag } from '../lib/party-storage'
 import { pt } from '../i18n/pt'
 import {
-  AddButton,
   Field,
-  PixelScrollList,
   PrimaryButton,
-  SectionTitle,
   TextArea,
 } from './ui'
 
@@ -18,6 +15,8 @@ interface BagPageProps {
 }
 
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error' | 'offline'
+type MagicSortMode = 'alpha' | 'rarity' | 'player'
+type CommonSortMode = 'alpha' | 'player'
 
 interface OwnerRef {
   profileId: string
@@ -32,11 +31,16 @@ interface AggregatedInventoryRow {
   owners: OwnerRef[]
 }
 
+type MagicRarity = 'common' | 'uncommon' | 'rare' | 'veryRare' | 'legendary' | 'unknown'
+
 interface AggregatedMagicRow {
   key: string
   name: string
   attuned: boolean
   description: string
+  rarity: MagicRarity
+  rarityRank: number
+  rarityLabel: string
   owners: OwnerRef[]
 }
 
@@ -44,6 +48,7 @@ type CoinKey = keyof Currency
 
 const SAVE_DEBOUNCE_MS = 1000
 const POLL_MS = 4000
+const ITEM_NAME_MAX_CHARS = 30
 
 const COIN_ORDER: { key: CoinKey; label: string; className: string }[] = [
   { key: 'copper', label: 'pc', className: 'bag-coin--copper' },
@@ -52,6 +57,77 @@ const COIN_ORDER: { key: CoinKey; label: string; className: string }[] = [
   { key: 'gold', label: 'po', className: 'bag-coin--gold' },
   { key: 'platinum', label: 'pl', className: 'bag-coin--platinum' },
 ]
+
+const PLAYER_SORT_ORDER: Record<string, number> = {
+  honda: 1,
+  antunes: 2,
+  keiti: 3,
+  rafael: 4,
+  leozin: 5,
+}
+
+const KNOWN_MAGIC_RARITY: Array<[RegExp, MagicRarity]> = [
+  [/oathbow/i, 'veryRare'],
+  [/camis[aã]o de escamas de drag[aã]o|dragon scale mail/i, 'veryRare'],
+  [/wakened dragon vessel/i, 'veryRare'],
+  [/spell-refueling ring/i, 'rare'],
+  [/espelho do passado/i, 'rare'],
+  [/caixa do boi feroz/i, 'rare'],
+  [/capa do falecido touro/i, 'rare'],
+  [/manopla de gwaeron/i, 'rare'],
+  [/machado grande de harshnag/i, 'rare'],
+  [/arrow-catching shield/i, 'rare'],
+  [/arcane grimoire/i, 'uncommon'],
+  [/bag of tricks/i, 'uncommon'],
+  [/eyes of the eagle/i, 'uncommon'],
+  [/helm of comprehending languages/i, 'uncommon'],
+  [/lanterna da revela[cç][aã]o|lantern of revealing/i, 'uncommon'],
+  [/stone of good luck/i, 'uncommon'],
+  [/boots of the winterlands/i, 'uncommon'],
+  [/antimagic leather case/i, 'uncommon'],
+  [/b[uú]ssola m[aá]gica/i, 'common'],
+  [/instrument of scribing/i, 'common'],
+  [/pipe of remembrance/i, 'common'],
+  [/tankard of sobriety/i, 'common'],
+]
+
+const RARITY_INFO: Record<MagicRarity, { rank: number; label: string }> = {
+  legendary: { rank: 5, label: 'Lendário' },
+  veryRare: { rank: 4, label: 'Muito Raro' },
+  rare: { rank: 3, label: 'Raro' },
+  uncommon: { rank: 2, label: 'Incomum' },
+  common: { rank: 1, label: 'Comum' },
+  unknown: { rank: 0, label: 'Mágico' },
+}
+
+function detectMagicRarity(name: string, description: string): MagicRarity {
+  const combined = `${name} ${description}`.toLowerCase()
+  if (combined.includes('very rare') || combined.includes('muito rara') || combined.includes('muito raro')) {
+    return 'veryRare'
+  }
+  if (combined.includes('legendary') || combined.includes('lendária') || combined.includes('lendário')) {
+    return 'legendary'
+  }
+  if (combined.includes('uncommon') || combined.includes('incomum')) {
+    return 'uncommon'
+  }
+  if (/\brare\b|\brara\b|\braro\b/i.test(combined)) {
+    return 'rare'
+  }
+  if (/\bcommon\b|\bcomum\b/i.test(combined)) {
+    return 'common'
+  }
+  for (const [pattern, rarity] of KNOWN_MAGIC_RARITY) {
+    if (pattern.test(name)) return rarity
+  }
+  return 'unknown'
+}
+
+function truncateItemLabel(text: string, max = ITEM_NAME_MAX_CHARS): string {
+  const clean = text.trim()
+  if (clean.length <= max) return clean
+  return `${clean.slice(0, max - 1).trimEnd()}…`
+}
 
 function normalizeItemName(name: string): string {
   return name.trim().toLowerCase().replace(/\s+/g, ' ')
@@ -94,6 +170,8 @@ function aggregateCurrency(characters: Character[]): Record<CoinKey, number> {
   return totals
 }
 
+/* --- 8-bit Pixel Art Icons for Buttons --- */
+
 function TrashIcon({ className }: { className?: string }) {
   return (
     <svg
@@ -111,6 +189,90 @@ function TrashIcon({ className }: { className?: string }) {
       <rect x="5" y="7" width="1" height="6" fill="#000" />
       <rect x="8" y="7" width="1" height="6" fill="#000" />
       <rect x="10" y="7" width="1" height="6" fill="#000" />
+    </svg>
+  )
+}
+
+function PlusIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" shapeRendering="crispEdges" fill="currentColor">
+      <rect x="7" y="2" width="2" height="12" />
+      <rect x="2" y="7" width="12" height="2" />
+    </svg>
+  )
+}
+
+function CheckIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" shapeRendering="crispEdges" fill="currentColor">
+      <rect x="12" y="3" width="2" height="2" />
+      <rect x="10" y="5" width="2" height="2" />
+      <rect x="8" y="7" width="2" height="2" />
+      <rect x="6" y="9" width="2" height="2" />
+      <rect x="4" y="7" width="2" height="2" />
+      <rect x="2" y="5" width="2" height="2" />
+    </svg>
+  )
+}
+
+function SortAlphaIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" shapeRendering="crispEdges" fill="currentColor">
+      {/* A */}
+      <rect x="2" y="2" width="3" height="1" />
+      <rect x="1" y="3" width="1" height="5" />
+      <rect x="5" y="3" width="1" height="5" />
+      <rect x="2" y="5" width="3" height="1" />
+      {/* Z */}
+      <rect x="1" y="9" width="5" height="1" />
+      <rect x="4" y="10" width="2" height="1" />
+      <rect x="3" y="11" width="2" height="1" />
+      <rect x="1" y="12" width="2" height="1" />
+      <rect x="1" y="13" width="5" height="1" />
+      {/* Down arrow */}
+      <rect x="11" y="2" width="2" height="9" />
+      <rect x="9" y="9" width="6" height="2" />
+      <rect x="10" y="11" width="4" height="2" />
+      <rect x="11" y="13" width="2" height="1" />
+    </svg>
+  )
+}
+
+function SortRarityIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" shapeRendering="crispEdges" fill="currentColor">
+      {/* 8-bit Gem / Diamond */}
+      <rect x="5" y="2" width="6" height="2" />
+      <rect x="3" y="4" width="10" height="2" />
+      <rect x="2" y="6" width="12" height="2" />
+      <rect x="4" y="8" width="8" height="2" />
+      <rect x="6" y="10" width="4" height="2" />
+      <rect x="7" y="12" width="2" height="2" />
+      <rect x="5" y="4" width="2" height="2" fill="#fff" fillOpacity="0.45" />
+    </svg>
+  )
+}
+
+function SortPlayerIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" shapeRendering="crispEdges" fill="currentColor">
+      {/* 8-bit Adventurer Bust */}
+      <rect x="6" y="2" width="4" height="4" />
+      <rect x="5" y="3" width="6" height="2" />
+      <rect x="4" y="8" width="8" height="2" />
+      <rect x="3" y="10" width="10" height="4" />
+    </svg>
+  )
+}
+
+function BackArrowIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" shapeRendering="crispEdges" fill="currentColor">
+      <rect x="6" y="3" width="2" height="2" />
+      <rect x="4" y="5" width="2" height="2" />
+      <rect x="2" y="7" width="12" height="2" />
+      <rect x="4" y="9" width="2" height="2" />
+      <rect x="6" y="11" width="2" height="2" />
     </svg>
   )
 }
@@ -194,11 +356,17 @@ function aggregateMagic(characters: Character[]): AggregatedMagicRow[] {
           existing.owners.push(owner)
         }
       } else {
+        const desc = item.description?.trim() ?? ''
+        const rarity = detectMagicRarity(name, desc)
+        const info = RARITY_INFO[rarity]
         map.set(key, {
           key,
           name,
           attuned: Boolean(item.attuned),
-          description: item.description?.trim() ?? '',
+          description: desc,
+          rarity,
+          rarityRank: info.rank,
+          rarityLabel: info.label,
           owners: [owner],
         })
       }
@@ -255,9 +423,10 @@ function MagicItemModal({
         >
           {item.name}
         </h2>
-        {item.attuned && (
-          <p className="text-galaxy-color bag-magic-modal-meta">{t.attuned}</p>
-        )}
+        <p className="text-galaxy-color bag-magic-modal-meta">
+          {item.rarityLabel}
+          {item.attuned ? ` · ${t.attuned}` : ''}
+        </p>
         <p className="text-galaxy-color snes-modal-body bag-magic-modal-body">
           {item.description || t.noDescription}
         </p>
@@ -283,6 +452,9 @@ export function BagPage({ onBack }: BagPageProps) {
   const [selectedMagic, setSelectedMagic] = useState<AggregatedMagicRow | null>(null)
   const [status, setStatus] = useState<SaveStatus>('idle')
   const [cloudHint, setCloudHint] = useState<string | null>(null)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [magicSort, setMagicSort] = useState<MagicSortMode>('alpha')
+  const [commonSort, setCommonSort] = useState<CommonSortMode>('alpha')
   const remoteUpdatedAtRef = useRef('')
   const dirtyRef = useRef(false)
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -290,6 +462,68 @@ export function BagPage({ onBack }: BagPageProps) {
   const commonRows = useMemo(() => aggregateInventory(characters), [characters])
   const magicRows = useMemo(() => aggregateMagic(characters), [characters])
   const partyCoins = useMemo(() => aggregateCurrency(characters), [characters])
+
+  const filteredCommon = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    const base = q
+      ? commonRows.filter((r) => r.name.toLowerCase().includes(q))
+      : [...commonRows]
+
+    if (commonSort === 'player') {
+      base.sort((a, b) => {
+        const aMulti = a.owners.length > 1
+        const bMulti = b.owners.length > 1
+        // Items held by more than one player stay at the bottom
+        if (aMulti !== bMulti) return aMulti ? 1 : -1
+        if (aMulti && bMulti) {
+          return a.name.localeCompare(b.name, 'pt-BR')
+        }
+        const aOwner = a.owners[0]
+        const bOwner = b.owners[0]
+        const aOrder = PLAYER_SORT_ORDER[aOwner?.profileId ?? ''] ?? 99
+        const bOrder = PLAYER_SORT_ORDER[bOwner?.profileId ?? ''] ?? 99
+        if (aOrder !== bOrder) return aOrder - bOrder
+        return a.name.localeCompare(b.name, 'pt-BR')
+      })
+    } else {
+      base.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+    }
+    return base
+  }, [commonRows, searchQuery, commonSort])
+
+  const filteredMagic = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    const base = q
+      ? magicRows.filter((r) => r.name.toLowerCase().includes(q))
+      : [...magicRows]
+
+    if (magicSort === 'rarity') {
+      base.sort((a, b) => {
+        if (b.rarityRank !== a.rarityRank) return b.rarityRank - a.rarityRank
+        return a.name.localeCompare(b.name, 'pt-BR')
+      })
+    } else if (magicSort === 'player') {
+      base.sort((a, b) => {
+        const aOwner = a.owners[0]
+        const bOwner = b.owners[0]
+        const aOrder = PLAYER_SORT_ORDER[aOwner?.profileId ?? ''] ?? 99
+        const bOrder = PLAYER_SORT_ORDER[bOwner?.profileId ?? ''] ?? 99
+        if (aOrder !== bOrder) return aOrder - bOrder
+        return a.name.localeCompare(b.name, 'pt-BR')
+      })
+    } else {
+      base.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+    }
+    return base
+  }, [magicRows, searchQuery, magicSort])
+
+  const filteredBagItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    if (!q) return bagItems
+    return bagItems.filter(
+      (i) => i.name.toLowerCase().includes(q) || (i.notes ?? '').toLowerCase().includes(q),
+    )
+  }, [bagItems, searchQuery])
 
   const persistBag = useCallback(async (items: InventoryItem[]) => {
     setStatus('saving')
@@ -396,14 +630,20 @@ export function BagPage({ onBack }: BagPageProps) {
             : ''
 
   return (
-    <div className="app-shell party-page bag-page bg-black">
-      <header className="party-page-header">
-        <div>
-          <h1 className="snes-container-title has-galaxy-underline">{t.title}</h1>
-          {cloudHint && <p className="text-plumber-color party-page-subtitle">{cloudHint}</p>}
+    <div className="app-shell party-page bag-page bag-page--B bg-black">
+      {/* Redesigned Treasury Header */}
+      <header className="bag-header-v2">
+        <div className="bag-header-brand">
+          <img src="/sprites/boi-bag-backpack.png" alt="" className="bag-header-sprite" />
+          <h1 className="snes-container-title has-sunshine-underline bag-v2-title">
+            {t.title}
+          </h1>
+          {cloudHint && (
+            <p className="text-plumber-color party-page-subtitle">{cloudHint}</p>
+          )}
         </div>
 
-        <div className="bag-party-coins" aria-label={t.partyCoins}>
+        <div className="bag-treasury-bar" aria-label={t.partyCoins}>
           {COIN_ORDER.map((coin) => (
             <span key={coin.key} className={`bag-coin-chip ${coin.className}`} title={coin.label}>
               <MarioCoin className="bag-coin-icon" />
@@ -413,130 +653,112 @@ export function BagPage({ onBack }: BagPageProps) {
           ))}
         </div>
 
-        <div className="party-page-actions">
+        <div className="bag-header-actions">
+          <div className="bag-search-box">
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Buscar item..."
+              className="bag-search-input"
+            />
+          </div>
           {statusLabel && (
             <span className="text-galaxy-color party-sync-status" role="status">
               {statusLabel}
             </span>
           )}
-          <PrimaryButton type="button" color="plumber" onClick={onBack}>
-            {pt.partyShared.back}
-          </PrimaryButton>
+          <button
+            type="button"
+            onClick={onBack}
+            className="bag-icon-btn bag-icon-btn--danger"
+            title={pt.partyShared.back}
+            aria-label={pt.partyShared.back}
+          >
+            <BackArrowIcon />
+          </button>
         </div>
       </header>
 
-      <div className="bag-layout">
-        <section className="bag-panel bag-panel-common snes-container snes-panel has-grey-bg">
-          <SectionTitle>{t.commonTitle}</SectionTitle>
-          <p className="text-galaxy-color bag-panel-hint">{t.commonHint}</p>
-          <PixelScrollList
-            count={Math.max(commonRows.length, 1)}
-            overflowAfter={0}
-            className="bag-scroll-fill"
-          >
-            <ul className="bag-list">
-              {commonRows.map((row) => (
-                <li key={row.key} className="bag-list-row">
-                  <span className="bag-list-line">
-                    <span className="bag-list-qty">{formatQty(row.quantity)} x</span> {row.name}
-                  </span>
-                  <OwnerAvatars owners={row.owners} />
-                </li>
-              ))}
-              {commonRows.length === 0 && (
-                <li className="text-galaxy-color bag-empty">{t.empty}</li>
-              )}
-            </ul>
-          </PixelScrollList>
-        </section>
-
-        <div className="bag-right-stack">
-          <section className="bag-panel bag-panel-magic snes-container snes-panel has-grey-bg">
-            <SectionTitle>{t.magicTitle}</SectionTitle>
-            <PixelScrollList
-              count={Math.max(magicRows.length, 1)}
-              overflowAfter={0}
-              className="bag-scroll-fill"
+      {/* DESIGN B: Asymmetric Bento Vault — Left Saco do Boi + Right Stacked Magic & Common */}
+      <div className="bag-body-bento">
+        <section className="bag-b-col bag-b-col--boi bag-bento-main">
+          <div className="bag-b-col-head">
+            <div className="bag-b-title-group">
+              <h2 className="text-sunshine-color bag-b-col-title">🎒 {t.boiTitle}</h2>
+              <span className="bag-b-count">{filteredBagItems.length}</span>
+            </div>
+            <button
+              type="button"
+              onClick={addBagItem}
+              className="bag-icon-btn bag-icon-btn--amber"
+              title={t.addItem}
+              aria-label={t.addItem}
             >
-              <ul className="bag-list">
-                {magicRows.map((row) => (
-                  <li key={row.key} className="bag-list-row">
-                    <button
-                      type="button"
-                      className="bag-list-button"
-                      onClick={() => setSelectedMagic(row)}
-                    >
-                      <span className="bag-list-line">
-                        <span className="bag-list-qty">1 x</span>{' '}
-                        {row.attuned && <span className="bag-attuned-flag">[A]</span>}{' '}
-                        {row.name}
-                      </span>
-                      <OwnerAvatars owners={row.owners} />
-                    </button>
-                  </li>
-                ))}
-                {magicRows.length === 0 && (
-                  <li className="text-galaxy-color bag-empty">{t.empty}</li>
-                )}
-              </ul>
-            </PixelScrollList>
-          </section>
+              <PlusIcon />
+            </button>
+          </div>
 
-          <section className="bag-panel bag-panel-boi snes-container snes-panel has-grey-bg">
-            <SectionTitle>{t.boiTitle}</SectionTitle>
-            <p className="text-galaxy-color bag-panel-hint">{t.boiHint}</p>
-            <PixelScrollList
-              count={Math.max(bagItems.length, 1)}
-              overflowAfter={0}
-              className="bag-scroll-fill"
-            >
-              {bagItems.map((item) =>
+          <div className="bag-b-scroll bag-b-scroll--tall">
+            <div className="bag-v2-list">
+              {filteredBagItems.map((item) =>
                 editingId === item.id ? (
-                  <div key={item.id} className="sheet-row-fields bag-edit-row">
-                    <Field
-                      label={pt.sheet.fields.itemName}
-                      value={item.name}
-                      onChange={(v) => updateBagItem(item.id, { name: v })}
-                    />
-                    <Field
-                      label={pt.sheet.fields.quantity}
-                      value={item.quantity}
-                      onChange={(v) => updateBagItem(item.id, { quantity: v })}
-                    />
-                    <TextArea
-                      label={pt.sheet.fields.notes}
-                      value={item.notes}
-                      onChange={(v) => updateBagItem(item.id, { notes: v })}
-                      rows={2}
-                    />
-                    <button
-                      type="button"
-                      className="snes-link text-galaxy-color"
-                      onClick={() => setEditingId(null)}
-                    >
-                      {t.doneEditing}
-                    </button>
-                    <button
-                      type="button"
-                      className="snes-link text-plumber-color bag-inline-remove"
-                      onClick={() => removeBagItem(item.id)}
-                      title={t.remove}
-                      aria-label={t.remove}
-                    >
-                      <TrashIcon />
-                    </button>
+                  <div key={item.id} className="bag-v2-edit-card">
+                    <div className="sheet-row-fields bag-edit-row">
+                      <Field
+                        label={pt.sheet.fields.itemName}
+                        value={item.name}
+                        onChange={(v) => updateBagItem(item.id, { name: v })}
+                      />
+                      <Field
+                        label={pt.sheet.fields.quantity}
+                        value={item.quantity}
+                        onChange={(v) => updateBagItem(item.id, { quantity: v })}
+                      />
+                      <TextArea
+                        label={pt.sheet.fields.notes}
+                        value={item.notes}
+                        onChange={(v) => updateBagItem(item.id, { notes: v })}
+                        rows={2}
+                      />
+                      <div className="bag-v2-edit-actions">
+                        <button
+                          type="button"
+                          className="bag-icon-btn bag-icon-btn--success"
+                          onClick={() => setEditingId(null)}
+                          title={t.doneEditing}
+                          aria-label={t.doneEditing}
+                        >
+                          <CheckIcon />
+                        </button>
+                        <button
+                          type="button"
+                          className="bag-icon-btn bag-icon-btn--danger"
+                          onClick={() => removeBagItem(item.id)}
+                          title={t.remove}
+                          aria-label={t.remove}
+                        >
+                          <TrashIcon />
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 ) : (
-                  <div key={item.id} className="bag-list-row bag-list-row-editable">
+                  <div key={item.id} className="bag-v2-item bag-v2-item--boi">
                     <button
                       type="button"
-                      className="bag-list-button"
+                      className="bag-v2-item-btn"
                       onClick={() => setEditingId(item.id)}
+                      title={[item.name, item.notes].filter(Boolean).join(' — ')}
                     >
-                      <span className="bag-list-line">
-                        <span className="bag-list-qty">{item.quantity || '1'} x</span>{' '}
-                        {item.name || t.empty}
+                      <span className="bag-v2-qty-badge bag-v2-qty-badge--amber">
+                        {item.quantity || '1'}×
                       </span>
+                      <div className="bag-v2-item-main">
+                        <span className="bag-v2-item-name">
+                          {truncateItemLabel(item.name || t.empty)}
+                        </span>
+                      </div>
                       <img
                         src="/sprites/boi-bag-backpack.png"
                         alt={t.boiTitle}
@@ -545,7 +767,7 @@ export function BagPage({ onBack }: BagPageProps) {
                     </button>
                     <button
                       type="button"
-                      className="snes-link text-plumber-color bag-inline-remove"
+                      className="bag-icon-btn bag-icon-btn--danger bag-icon-btn--sm"
                       onClick={() => removeBagItem(item.id)}
                       title={t.remove}
                       aria-label={t.remove}
@@ -555,11 +777,129 @@ export function BagPage({ onBack }: BagPageProps) {
                   </div>
                 ),
               )}
-              {bagItems.length === 0 && (
+              {filteredBagItems.length === 0 && (
                 <p className="text-galaxy-color bag-empty">{t.empty}</p>
               )}
-            </PixelScrollList>
-            <AddButton onClick={addBagItem} label={t.addItem} />
+            </div>
+          </div>
+        </section>
+
+        <div className="bag-bento-right">
+          {/* Magic Items Panel */}
+          <section className="bag-b-col bag-b-col--magic">
+            <div className="bag-b-col-head">
+              <div className="bag-b-title-group">
+                <h2 className="text-phantom-color bag-b-col-title">✨ {t.magicTitle}</h2>
+                <span className="bag-b-count">{filteredMagic.length}</span>
+              </div>
+
+              <div className="bag-sort-bar" role="group" aria-label="Ordenar Itens Mágicos">
+                <button
+                  type="button"
+                  onClick={() => setMagicSort('alpha')}
+                  title="Ordenar A-Z"
+                  aria-label="Ordenar A-Z"
+                  className={`bag-icon-btn bag-icon-btn--sm ${magicSort === 'alpha' ? 'is-active' : ''}`}
+                >
+                  <SortAlphaIcon />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMagicSort('rarity')}
+                  title="Ordenar por Raridade"
+                  aria-label="Ordenar por Raridade"
+                  className={`bag-icon-btn bag-icon-btn--sm ${magicSort === 'rarity' ? 'is-active' : ''}`}
+                >
+                  <SortRarityIcon />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMagicSort('player')}
+                  title="Ordenar por Jogador"
+                  aria-label="Ordenar por Jogador"
+                  className={`bag-icon-btn bag-icon-btn--sm ${magicSort === 'player' ? 'is-active' : ''}`}
+                >
+                  <SortPlayerIcon />
+                </button>
+              </div>
+            </div>
+
+            <div className="bag-b-scroll bag-b-scroll--half">
+              <div className="bag-v2-slot-grid">
+                {filteredMagic.map((row) => (
+                  <button
+                    key={row.key}
+                    type="button"
+                    onClick={() => setSelectedMagic(row)}
+                    title={`${row.name} (${row.rarityLabel})`}
+                    className={`bag-v2-item bag-v2-item--magic bag-v2-item--slot bag-rarity--${row.rarity}`}
+                  >
+                    <span className={`bag-rarity-dot bag-rarity-dot--${row.rarity}`} title={row.rarityLabel} />
+                    <div className="bag-v2-item-main">
+                      <span className="bag-v2-item-name">
+                        {truncateItemLabel(row.name)}
+                      </span>
+                    </div>
+                    <OwnerAvatars owners={row.owners} />
+                  </button>
+                ))}
+                {filteredMagic.length === 0 && (
+                  <p className="text-galaxy-color bag-empty">{t.empty}</p>
+                )}
+              </div>
+            </div>
+          </section>
+
+          {/* Common Items Panel */}
+          <section className="bag-b-col bag-b-col--common">
+            <div className="bag-b-col-head">
+              <div className="bag-b-title-group">
+                <h2 className="text-ocean-color bag-b-col-title">⚔️ {t.commonTitle}</h2>
+                <span className="bag-b-count">{filteredCommon.length}</span>
+              </div>
+
+              <div className="bag-sort-bar" role="group" aria-label="Ordenar Itens Comuns">
+                <button
+                  type="button"
+                  onClick={() => setCommonSort('alpha')}
+                  title="Ordenar A-Z"
+                  aria-label="Ordenar A-Z"
+                  className={`bag-icon-btn bag-icon-btn--sm ${commonSort === 'alpha' ? 'is-active' : ''}`}
+                >
+                  <SortAlphaIcon />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCommonSort('player')}
+                  title="Ordenar por Jogador (itens múltiplos no final)"
+                  aria-label="Ordenar por Jogador"
+                  className={`bag-icon-btn bag-icon-btn--sm ${commonSort === 'player' ? 'is-active' : ''}`}
+                >
+                  <SortPlayerIcon />
+                </button>
+              </div>
+            </div>
+
+            <div className="bag-b-scroll bag-b-scroll--half">
+              <div className="bag-v2-slot-grid">
+                {filteredCommon.map((row) => (
+                  <div
+                    key={row.key}
+                    className="bag-v2-item bag-v2-item--slot"
+                    title={`${formatQty(row.quantity)}× ${row.name}`}
+                  >
+                    <span className="bag-v2-qty-badge">{formatQty(row.quantity)}×</span>
+                    <div className="bag-v2-item-main">
+                      <span className="bag-v2-item-name">{truncateItemLabel(row.name)}</span>
+                    </div>
+                    <OwnerAvatars owners={row.owners} />
+                  </div>
+                ))}
+                {filteredCommon.length === 0 && (
+                  <p className="text-galaxy-color bag-empty">{t.empty}</p>
+                )}
+              </div>
+            </div>
           </section>
         </div>
       </div>

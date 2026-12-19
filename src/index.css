@@ -4466,3 +4466,390 @@
 .bag-magic-modal-owners .bag-panel-hint {
   margin: 0;
 }
+
+/* ==========================================================================
+   BagPage v2 — Bento Vault (Design B)
+   ========================================================================== */
+
+.bag-page--B {
+  height: auto;
+  max-height: none;
+  min-height: 100dvh;
+  overflow: visible;
+  padding: 1.5rem 1.25rem 3rem;
+}
+
+.bag-header-v2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  padding-bottom: 1.15rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 3px solid #222;
+}
+
+.bag-header-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.bag-header-sprite {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  border: 3px solid #3a2d18;
+  background: #141008;
+  padding: 4px;
+  box-shadow: 4px 4px 0 #000;
+}
+
+.bag-v2-title {
+  margin: 0 !important;
+  font-size: clamp(14px, 2vw, 18px);
+}
+
+.bag-treasury-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.65rem;
+  background: #0b0d13;
+  border: 3px solid #2e364a;
+  box-shadow: 4px 4px 0 #000;
+}
+
+.bag-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.bag-search-box {
+  background: #0d1017;
+  border: 3px solid #2e364a;
+  padding: 0.35rem 0.6rem;
+}
+
+.bag-search-input {
+  background: transparent;
+  border: 0;
+  color: #fff;
+  font-size: 8px;
+  width: 10rem;
+  outline: none;
+}
+
+/* 8-bit Icon Buttons */
+.bag-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  background: #141926;
+  color: #cbd5e1;
+  border: 3px solid #2f3b54;
+  box-shadow: 3px 3px 0 #000;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.08s ease, border-color 0.08s ease, color 0.08s ease;
+}
+
+.bag-icon-btn:hover {
+  color: #fff;
+  border-color: #64748b;
+  transform: translateY(-1px);
+}
+
+.bag-icon-btn:active {
+  transform: translateY(1px);
+}
+
+.bag-icon-btn--sm {
+  width: 28px;
+  height: 28px;
+  border-width: 2px;
+  box-shadow: 2px 2px 0 #000;
+}
+
+.bag-icon-btn--amber {
+  background: #2b200d;
+  color: #ffcf56;
+  border-color: #70531f;
+}
+
+.bag-icon-btn--amber:hover {
+  color: #fff4c2;
+  border-color: #ffcf56;
+}
+
+.bag-icon-btn--danger {
+  background: #2b1116;
+  color: #ff6b7b;
+  border-color: #6e2330;
+}
+
+.bag-icon-btn--danger:hover {
+  color: #ffd1d6;
+  border-color: #ff6b7b;
+}
+
+.bag-icon-btn--success {
+  background: #0f291c;
+  color: #4ade80;
+  border-color: #1f633f;
+}
+
+.bag-icon-btn--success:hover {
+  color: #bbf7d0;
+  border-color: #4ade80;
+}
+
+.bag-icon-btn.is-active {
+  background: #2c1d42;
+  color: #ffef00;
+  border-color: #ffef00;
+}
+
+.bag-sort-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+/* Item Cards & Slot Grids */
+.bag-v2-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.bag-v2-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 0.6rem;
+}
+
+.bag-v2-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  padding: 0.5rem 0.65rem;
+  background: #0e121b;
+  border: 3px solid #232a3b;
+  box-shadow: 3px 3px 0 #000;
+  color: #fff;
+  text-align: left;
+  min-width: 0;
+}
+
+.bag-v2-item--magic {
+  border-color: #3d2657;
+  background: #130d1c;
+  cursor: pointer;
+  width: 100%;
+}
+
+.bag-v2-item--magic:hover {
+  border-color: #c44dff;
+  transform: translateY(-2px);
+}
+
+.bag-v2-item--boi {
+  border-color: #3d3118;
+  background: #14110a;
+}
+
+.bag-v2-item-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex: 1 1 auto;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bag-v2-qty-badge {
+  flex-shrink: 0;
+  padding: 2px 5px;
+  font-size: 8px;
+  background: #17233b;
+  color: #7da6ff;
+  border: 2px solid #2c426e;
+}
+
+.bag-v2-qty-badge--amber {
+  background: #2b200d;
+  color: #ffcf56;
+  border-color: #664a1c;
+}
+
+.bag-v2-item-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.bag-v2-item-name {
+  display: block;
+  width: 100%;
+  font-size: 9px;
+  line-height: 1.4;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bag-attuned-flag {
+  color: #ffef00;
+}
+
+/* Rarity Indicator Dots */
+.bag-rarity-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border: 1px solid #000;
+  box-shadow: 1px 1px 0 #000;
+}
+
+.bag-rarity-dot--legendary {
+  background: #ff9900;
+}
+
+.bag-rarity-dot--veryRare {
+  background: #d946ef;
+}
+
+.bag-rarity-dot--rare {
+  background: #3b82f6;
+}
+
+.bag-rarity-dot--uncommon {
+  background: #22c55e;
+}
+
+.bag-rarity-dot--common {
+  background: #94a3b8;
+}
+
+.bag-rarity-dot--unknown {
+  background: #a855f7;
+}
+
+.bag-v2-edit-card {
+  grid-column: 1 / -1;
+  padding: 0.85rem;
+  background: #141822;
+  border: 3px solid #f0b840;
+}
+
+.bag-v2-edit-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+/* --- Bento Columns --- */
+.bag-body-bento {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.15rem;
+  align-items: stretch;
+}
+
+@media (min-width: 760px) {
+  .bag-body-bento {
+    grid-template-columns: 5fr 7fr;
+  }
+}
+
+.bag-bento-right {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  min-width: 0;
+}
+
+.bag-b-col {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem 1.1rem;
+  background: #07090e;
+  border: 3px solid #2e364a;
+  box-shadow: 5px 5px 0 #000;
+  min-width: 0;
+}
+
+.bag-b-col--boi {
+  border-color: #6e521f;
+}
+
+.bag-b-col--common {
+  border-color: #2f4b7c;
+}
+
+.bag-b-col--magic {
+  border-color: #5b2d82;
+}
+
+.bag-b-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.65rem;
+  margin-bottom: 0.75rem;
+  border-bottom: 2px dashed #232a3b;
+}
+
+.bag-b-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.bag-b-col-title {
+  margin: 0;
+  font-size: 10px;
+}
+
+.bag-b-count {
+  padding: 2px 6px;
+  font-size: 8px;
+  background: #171c28;
+  border: 2px solid #333e54;
+  color: #cbd5e1;
+}
+
+.bag-b-scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+}
+
+.bag-b-scroll--tall {
+  max-height: 68vh;
+}
+
+.bag-b-scroll--half {
+  max-height: 30vh;
+}
