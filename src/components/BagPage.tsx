@@ -48,7 +48,7 @@ type CoinKey = keyof Currency
 
 const SAVE_DEBOUNCE_MS = 1000
 const POLL_MS = 4000
-const ITEM_NAME_MAX_CHARS = 30
+const ITEM_NAME_MAX_CHARS = 38
 
 const COIN_ORDER: { key: CoinKey; label: string; className: string }[] = [
   { key: 'copper', label: 'pc', className: 'bag-coin--copper' },
@@ -170,6 +170,74 @@ function aggregateCurrency(characters: Character[]): Record<CoinKey, number> {
   return totals
 }
 
+/* --- Custom Discrete SNES Scroll Container --- */
+
+function DiscreteScrollBox({
+  variant,
+  children,
+}: {
+  variant: 'boi' | 'magic' | 'common'
+  children: React.ReactNode
+}) {
+  const viewportRef = useRef<HTMLDivElement>(null)
+  const [thumb, setThumb] = useState<{ visible: boolean; heightPct: number; topPct: number }>({
+    visible: false,
+    heightPct: 0,
+    topPct: 0,
+  })
+
+  const updateScroll = useCallback(() => {
+    const el = viewportRef.current
+    if (!el) return
+    const { scrollTop, scrollHeight, clientHeight } = el
+    if (scrollHeight <= clientHeight + 2) {
+      setThumb((prev) => (prev.visible ? { visible: false, heightPct: 0, topPct: 0 } : prev))
+      return
+    }
+    const rawHeight = (clientHeight / scrollHeight) * 100
+    const heightPct = Math.max(14, Math.min(92, rawHeight))
+    const maxScroll = Math.max(1, scrollHeight - clientHeight)
+    const progress = Math.min(1, Math.max(0, scrollTop / maxScroll))
+    const topPct = progress * (100 - heightPct)
+    setThumb({ visible: true, heightPct, topPct })
+  }, [])
+
+  useEffect(() => {
+    const el = viewportRef.current
+    if (!el) return
+    updateScroll()
+    const ro = new ResizeObserver(updateScroll)
+    ro.observe(el)
+    if (el.firstElementChild) {
+      ro.observe(el.firstElementChild)
+    }
+    window.addEventListener('resize', updateScroll)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('resize', updateScroll)
+    }
+  }, [updateScroll, children])
+
+  return (
+    <div className={`bag-b-scroll-wrap bag-b-scroll-wrap--${variant}`}>
+      <div ref={viewportRef} onScroll={updateScroll} className="bag-b-scroll">
+        {children}
+      </div>
+      {thumb.visible && (
+        <div className="bag-discrete-rail" aria-hidden="true">
+          <div
+            className="bag-discrete-thumb"
+            style={{
+              height: `${thumb.heightPct}%`,
+              top: `${thumb.topPct}%`,
+            }}
+          />
+        </div>
+      )}
+    </div>
+  )
+}
+
 /* --- 8-bit Pixel Art Icons for Buttons --- */
 
 function TrashIcon({ className }: { className?: string }) {
@@ -218,18 +286,15 @@ function CheckIcon() {
 function SortAlphaIcon() {
   return (
     <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" shapeRendering="crispEdges" fill="currentColor">
-      {/* A */}
       <rect x="2" y="2" width="3" height="1" />
       <rect x="1" y="3" width="1" height="5" />
       <rect x="5" y="3" width="1" height="5" />
       <rect x="2" y="5" width="3" height="1" />
-      {/* Z */}
       <rect x="1" y="9" width="5" height="1" />
       <rect x="4" y="10" width="2" height="1" />
       <rect x="3" y="11" width="2" height="1" />
       <rect x="1" y="12" width="2" height="1" />
       <rect x="1" y="13" width="5" height="1" />
-      {/* Down arrow */}
       <rect x="11" y="2" width="2" height="9" />
       <rect x="9" y="9" width="6" height="2" />
       <rect x="10" y="11" width="4" height="2" />
@@ -241,7 +306,6 @@ function SortAlphaIcon() {
 function SortRarityIcon() {
   return (
     <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" shapeRendering="crispEdges" fill="currentColor">
-      {/* 8-bit Gem / Diamond */}
       <rect x="5" y="2" width="6" height="2" />
       <rect x="3" y="4" width="10" height="2" />
       <rect x="2" y="6" width="12" height="2" />
@@ -256,7 +320,6 @@ function SortRarityIcon() {
 function SortPlayerIcon() {
   return (
     <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" shapeRendering="crispEdges" fill="currentColor">
-      {/* 8-bit Adventurer Bust */}
       <rect x="6" y="2" width="4" height="4" />
       <rect x="5" y="3" width="6" height="2" />
       <rect x="4" y="8" width="8" height="2" />
@@ -473,7 +536,6 @@ export function BagPage({ onBack }: BagPageProps) {
       base.sort((a, b) => {
         const aMulti = a.owners.length > 1
         const bMulti = b.owners.length > 1
-        // Items held by more than one player stay at the bottom
         if (aMulti !== bMulti) return aMulti ? 1 : -1
         if (aMulti && bMulti) {
           return a.name.localeCompare(b.name, 'pt-BR')
@@ -699,7 +761,7 @@ export function BagPage({ onBack }: BagPageProps) {
             </button>
           </div>
 
-          <div className="bag-b-scroll bag-b-scroll--tall">
+          <DiscreteScrollBox variant="boi">
             <div className="bag-v2-list">
               {filteredBagItems.map((item) =>
                 editingId === item.id ? (
@@ -781,7 +843,7 @@ export function BagPage({ onBack }: BagPageProps) {
                 <p className="text-galaxy-color bag-empty">{t.empty}</p>
               )}
             </div>
-          </div>
+          </DiscreteScrollBox>
         </section>
 
         <div className="bag-bento-right">
@@ -824,7 +886,7 @@ export function BagPage({ onBack }: BagPageProps) {
               </div>
             </div>
 
-            <div className="bag-b-scroll bag-b-scroll--half">
+            <DiscreteScrollBox variant="magic">
               <div className="bag-v2-slot-grid">
                 {filteredMagic.map((row) => (
                   <button
@@ -847,7 +909,7 @@ export function BagPage({ onBack }: BagPageProps) {
                   <p className="text-galaxy-color bag-empty">{t.empty}</p>
                 )}
               </div>
-            </div>
+            </DiscreteScrollBox>
           </section>
 
           {/* Common Items Panel */}
@@ -880,7 +942,7 @@ export function BagPage({ onBack }: BagPageProps) {
               </div>
             </div>
 
-            <div className="bag-b-scroll bag-b-scroll--half">
+            <DiscreteScrollBox variant="common">
               <div className="bag-v2-slot-grid">
                 {filteredCommon.map((row) => (
                   <div
@@ -899,7 +961,7 @@ export function BagPage({ onBack }: BagPageProps) {
                   <p className="text-galaxy-color bag-empty">{t.empty}</p>
                 )}
               </div>
-            </div>
+            </DiscreteScrollBox>
           </section>
         </div>
       </div>
