@@ -1,78 +1,12 @@
-import { useEffect, useState, type CSSProperties } from 'react'
-import Particles, { ParticlesProvider } from '@tsparticles/react'
-import type { Engine, ISourceOptions } from '@tsparticles/engine'
-import { loadSlim } from '@tsparticles/slim'
-import { PrimaryButton } from '../ui'
+import { useState, type CSSProperties } from 'react'
+import { BackArrowIcon, DiscreteScrollBox } from '../ui'
 import { DancingSkeleton } from './DancingSkeleton'
 import { FireballEffect } from './FireballEffect'
 import { MageCaster } from './MageCaster'
+import { PsychedelicWizard } from '../PsychedelicWizard'
 
 interface InspirationScreenProps {
   onBack: () => void
-}
-
-const RECAP_SPELL_PARTICLES: ISourceOptions = {
-  fullScreen: { enable: false },
-  fpsLimit: 60,
-  detectRetina: true,
-  interactivity: {
-    events: {
-      onClick: { enable: true, mode: 'push' },
-      onHover: { enable: true, mode: 'repulse' },
-    },
-    modes: {
-      push: { quantity: 6 },
-      repulse: { distance: 70, duration: 0.4 },
-    },
-  },
-  particles: {
-    number: {
-      value: 44,
-      density: { enable: true },
-    },
-    color: {
-      value: ['#ffe066', '#55f7ff', '#c46bff', '#7dff65', '#ff3f91', '#ff7733'],
-    },
-    shape: {
-      type: ['star', 'circle'],
-    },
-    opacity: {
-      value: { min: 0.2, max: 0.95 },
-      animation: {
-        enable: true,
-        speed: 1.8,
-        sync: false,
-      },
-    },
-    size: {
-      value: { min: 1.2, max: 4.5 },
-      animation: {
-        enable: true,
-        speed: 2.5,
-        sync: false,
-      },
-    },
-    move: {
-      enable: true,
-      speed: { min: 0.25, max: 1.1 },
-      direction: 'top',
-      random: true,
-      straight: false,
-      outModes: { default: 'out' },
-    },
-    twinkle: {
-      particles: {
-        enable: true,
-        frequency: 0.12,
-        opacity: 1,
-        color: { value: '#ffffff' },
-      },
-    },
-  },
-}
-
-async function initRecapParticles(engine: Engine) {
-  await loadSlim(engine)
 }
 
 interface AchievementItem {
@@ -96,6 +30,13 @@ const ACHIEVEMENTS: AchievementItem[] = [
   { icon: '🪓', schoolColor: '#ffe066', text: 'mataram um gigante morto', isNew: true },
 ]
 
+const WILD_MAGIC_SURGES = [
+  '⚡ SURTO DE MAGIA SELVAGEM (d100: 07): Você conjura Bola de Fogo centrada em si mesmo (mas só queima a erva de halfling)!',
+  '🦷 O BAÚ ERA UM MÍMICO! Ele tenta morder sua mão e cospe 3 moedas de cobre babadas!',
+  '🌀 SURTO DE MAGIA SELVAGEM (d100: 42): Você se transforma em um vaso de planta astral até o próximo turno!',
+  '🐑 SURTO DE MAGIA SELVAGEM (d100: 77): Todos a 9m brilham com Fogo das Fadas neon!',
+]
+
 function ArcaneSigilSvg({ className }: { className?: string }) {
   return (
     <svg
@@ -114,7 +55,6 @@ function ArcaneSigilSvg({ className }: { className?: string }) {
 
       <circle cx="120" cy="120" r="112" fill="url(#arcane-glow)" />
 
-      {/* Outer counter-rotating rune ring */}
       <g className="arcane-ring-outer">
         <circle
           cx="120"
@@ -126,17 +66,6 @@ function ArcaneSigilSvg({ className }: { className?: string }) {
           strokeDasharray="6 4 2 4"
           opacity="0.7"
         />
-        <circle
-          cx="120"
-          cy="120"
-          r="96"
-          fill="none"
-          stroke="#ffe066"
-          strokeWidth="1"
-          strokeDasharray="2 8"
-          opacity="0.65"
-        />
-        {/* 6-pointed hexagram */}
         <polygon
           points="120,24 203,168 37,168"
           fill="none"
@@ -153,7 +82,6 @@ function ArcaneSigilSvg({ className }: { className?: string }) {
         />
       </g>
 
-      {/* Inner clockwise sigil ring */}
       <g className="arcane-ring-inner">
         <circle
           cx="120"
@@ -175,292 +103,185 @@ function ArcaneSigilSvg({ className }: { className?: string }) {
           strokeWidth="1.2"
           opacity="0.5"
         />
-        <rect
-          x="73"
-          y="73"
-          width="94"
-          height="94"
-          fill="none"
-          stroke="#55f7ff"
-          strokeWidth="1.2"
-          opacity="0.5"
-          transform="rotate(45 120 120)"
-        />
       </g>
-
-      {/* Central pulsing eye/star */}
       <circle cx="120" cy="120" r="16" fill="none" stroke="#ffe066" strokeWidth="2" opacity="0.85" />
       <circle cx="120" cy="120" r="5" fill="#55f7ff" opacity="0.95" />
     </svg>
   )
 }
 
-function PsychedelicSmokePriest({
-  side,
-  initialDelayMs,
+/* --- Community CC0 Pixnote / Tessarune-Style Chomping Pixel Mimic Chest Easter Egg --- */
+function PixelMimicChest({
+  chomping,
+  onTrigger,
 }: {
-  side: 'left' | 'right'
-  initialDelayMs: number
+  chomping: boolean
+  onTrigger: () => void
 }) {
-  const [pos, setPos] = useState(() => ({
-    top: side === 'left' ? 18 : 54,
-    offset: 12,
-    hue: side === 'left' ? 0 : 180,
-    cycle: 0,
-  }))
-
-  useEffect(() => {
-    let interval: ReturnType<typeof setInterval> | null = null
-    const startTimer = setTimeout(() => {
-      const randomize = () => {
-        setPos((prev) => ({
-          top: Math.floor(8 + Math.random() * 72),
-          offset: Math.floor(4 + Math.random() * 28),
-          hue: Math.floor(Math.random() * 360),
-          cycle: prev.cycle + 1,
-        }))
-      }
-      randomize()
-      interval = setInterval(randomize, 4400)
-    }, initialDelayMs)
-
-    return () => {
-      clearTimeout(startTimer)
-      if (interval) clearInterval(interval)
-    }
-  }, [initialDelayMs])
-
-  const smokePuffs = [0, 1, 2, 3, 4, 5, 6]
-
   return (
-    <div
-      key={pos.cycle}
-      className={`psychedelic-priest-apparition is-${side}`}
-      style={
-        {
-          top: `${pos.top}%`,
-          [side]: `clamp(0.35rem, ${pos.offset * 0.12}vw, 3.5rem)`,
-          '--priest-hue': `${pos.hue}deg`,
-        } as CSSProperties
-      }
-      aria-hidden="true"
+    <button
+      type="button"
+      onClick={onTrigger}
+      className={`mimic-chest-btn ${chomping ? 'is-chomping' : ''}`}
+      title="Baú Suspeito (Clique por sua conta e risco!)"
     >
-      {/* Swirling psychedelic smoke cloud */}
-      <div className="psychedelic-smoke-cloud">
-        {smokePuffs.map((idx) => (
-          <span
-            key={idx}
-            className="psychedelic-smoke-puff"
-            style={{ '--puff-i': idx } as CSSProperties}
-          />
-        ))}
-      </div>
+      <svg viewBox="0 0 24 24" width="38" height="38" shapeRendering="crispEdges" aria-hidden="true">
+        <g className="mimic-lid">
+          <rect x="3" y="4" width="18" height="6" fill="#78350f" />
+          <rect x="4" y="3" width="16" height="2" fill="#92400e" />
+          <rect x="3" y="8" width="18" height="2" fill="#f59e0b" />
+          {chomping && (
+            <>
+              <rect x="6" y="5" width="2" height="2" fill="#fef08a" />
+              <rect x="16" y="5" width="2" height="2" fill="#fef08a" />
+            </>
+          )}
+        </g>
 
-      {/* Chromatic aberration ghost layers + main prismatic sprite */}
-      <div className="psychedelic-priest-figure">
-        <img
-          src="/sprites/high-priest-pipe.png"
-          alt=""
-          className="psychedelic-priest-ghost ghost-cyan"
-          draggable={false}
-        />
-        <img
-          src="/sprites/high-priest-pipe.png"
-          alt=""
-          className="psychedelic-priest-ghost ghost-magenta"
-          draggable={false}
-        />
-        <div className="psychedelic-priest-main">
-          <img
-            src="/sprites/high-priest-pipe.png"
-            alt=""
-            className="psychedelic-priest-img"
-            draggable={false}
-          />
-        </div>
-      </div>
-    </div>
+        <rect x="4" y="10" width="16" height="5" fill="#1e0924" />
+        <rect x="5" y="10" width="2" height="2" fill="#ffffff" />
+        <rect x="9" y="10" width="2" height="2" fill="#ffffff" />
+        <rect x="13" y="10" width="2" height="2" fill="#ffffff" />
+        <rect x="17" y="10" width="2" height="2" fill="#ffffff" />
+        {chomping && (
+          <>
+            <rect x="10" y="11" width="5" height="6" fill="#ec4899" />
+            <rect x="12" y="14" width="5" height="4" fill="#f472b6" />
+          </>
+        )}
+
+        <rect x="3" y="14" width="18" height="7" fill="#78350f" />
+        <rect x="3" y="14" width="18" height="2" fill="#f59e0b" />
+        <rect x="10" y="13" width="4" height="4" fill="#fde047" />
+      </svg>
+    </button>
   )
 }
 
 export function InspirationScreen({ onBack }: InspirationScreenProps) {
-  const [spellBurst, setSpellBurst] = useState(0)
+  const [mimicChomp, setMimicChomp] = useState(false)
+  const [surgeIndex, setSurgeIndex] = useState<number | null>(null)
 
-  const necromancyWisps = Array.from({ length: 8 }, (_, i) => i)
+  function triggerMimicAndSurge() {
+    setMimicChomp(true)
+    setSurgeIndex((prev) => ((prev ?? -1) + 1) % WILD_MAGIC_SURGES.length)
+    setTimeout(() => setMimicChomp(false), 1400)
+  }
 
   return (
-    <ParticlesProvider init={initRecapParticles}>
-      <div className="inspiration-screen" role="dialog" aria-live="polite">
-        {/* Background D&D spell & sparkle field */}
-        <Particles
-          id="recap-spell-particles"
-          className="inspiration-particles-bg"
-          options={RECAP_SPELL_PARTICLES}
-        />
+    <div className="app-shell party-page bag-page bag-page--B recap-page-v2 recap-page--B">
+      <PsychedelicWizard mode="recap" />
 
-        {/* Ambient floating arcane runes */}
-        <div className="inspiration-ambient-runes" aria-hidden="true">
-          <span className="arcane-floating-rune rune-1">✦</span>
-          <span className="arcane-floating-rune rune-2">🔮</span>
-          <span className="arcane-floating-rune rune-3">✧</span>
-          <span className="arcane-floating-rune rune-4">⚡</span>
-          <span className="arcane-floating-rune rune-5">❖</span>
-          <span className="arcane-floating-rune rune-6">✦</span>
+      {/* Unified Bento Header */}
+      <header className="bag-header-v2">
+        <div className="bag-header-brand">
+          <img src="/sprites/recap-news.png" alt="" className="bag-header-sprite" />
+          <div>
+            <h1 className="snes-container-title has-galaxy-underline bag-v2-title">
+              BOLETIM DO BOI FEROZ
+            </h1>
+            <p className="sheet-v2-submeta text-ocean-color">
+              ✦ CRÔNICAS ARCANAS · SESSÃO #26 ✦
+            </p>
+          </div>
         </div>
 
-        {/* Left & Right psychedelic smoke apparitions */}
-        <div className="inspiration-side-apparitions" aria-hidden="true">
-          <PsychedelicSmokePriest side="left" initialDelayMs={0} />
-          <PsychedelicSmokePriest side="right" initialDelayMs={2200} />
-        </div>
-
-        <div className="inspiration-screen-inner">
-          {/* Top Spell Header Banner with DM Caster + Fireball Orb */}
-          <div className="inspiration-spell-banner">
-            <button
-              type="button"
-              className="inspiration-caster-btn"
-              onClick={() => setSpellBurst((n) => n + 1)}
-              title="Conjurar magia arcana!"
-            >
-              <MageCaster />
-              <span className="inspiration-caster-Orb">
-                <FireballEffect className="inspiration-mini-fireball" />
-              </span>
-            </button>
-            <div className="inspiration-banner-titles">
-              <span className="inspiration-spell-tag text-ocean-color">
-                ✦ CRÔNICAS ARCANAS · DIVINAÇÃO ✦
-              </span>
-              <h1 className="snes-container-title has-galaxy-underline inspiration-main-heading">
-                BOLETIM DO BOI FEROZ
-              </h1>
-            </div>
-            <div className="inspiration-orb-badge" aria-hidden="true">
-              <FireballEffect className="inspiration-mini-fireball" />
-            </div>
+        <div className="bag-header-actions">
+          <PixelMimicChest chomping={mimicChomp} onTrigger={triggerMimicAndSurge} />
+          <div className="recap-caster-mini" aria-hidden="true">
+            <MageCaster />
+            <FireballEffect className="inspiration-mini-fireball" />
           </div>
-
-          {/* 1. Divination / Next Session Card */}
-          <div className="inspiration-divination-stage" key={`burst-${spellBurst}`}>
-            <ArcaneSigilSvg className="inspiration-arcane-sigil" />
-            <span className="inspiration-corner-rune corner-tl">✦</span>
-            <span className="inspiration-corner-rune corner-tr">✦</span>
-            <span className="inspiration-corner-rune corner-bl">✧</span>
-            <span className="inspiration-corner-rune corner-br">✧</span>
-
-            <blockquote className="snes-blockquote has-galaxy-bg inspiration-main-quote inspiration-spell-card">
-              <div className="inspiration-card-ribbon text-ocean-color">
-                <span>🔮 PROFECIA DE AUGÚRIO (LVL 2)</span>
-                <span className="inspiration-session-badge">SESSÃO #26</span>
-              </div>
-              <div className="inspiration-session text-sunshine-color">
-                <p className="inspiration-session-heading">próxima sessão:</p>
-                <p>
-                  <span className="inspiration-field-icon">📅</span> data: <strong>20/12</strong>
-                </p>
-                <p>
-                  <span className="inspiration-field-icon">🎲</span> numero: <strong>26</strong>
-                </p>
-                <p>
-                  <span className="inspiration-field-icon">🧭</span> onde terminaram:{' '}
-                  <span className="text-white">Escada pra tribo ou pra caverna do gigante.</span>
-                </p>
-              </div>
-            </blockquote>
-          </div>
-
-          {/* 2. Necromancy / Memorial Stage */}
-          <div className="inspiration-memorial-stage">
-            <div className="inspiration-skeleton-row">
-              <DancingSkeleton className="inspiration-skeleton" delay={0} />
-              <DancingSkeleton className="inspiration-skeleton" flip delay={0.15} />
-              <DancingSkeleton className="inspiration-skeleton" delay={0.3} />
-              <DancingSkeleton className="inspiration-skeleton" flip delay={0.45} />
-            </div>
-
-            <div className="inspiration-necromancy-wrap">
-              {/* Rising soul wisps */}
-              <div className="inspiration-soul-wisps" aria-hidden="true">
-                {necromancyWisps.map((i) => (
-                  <span
-                    key={i}
-                    className="inspiration-soul-wisp"
-                    style={
-                      {
-                        '--wisp-idx': i,
-                        '--wisp-left': `${8 + i * 12}%`,
-                      } as CSSProperties
-                    }
-                  />
-                ))}
-              </div>
-
-              <blockquote className="snes-blockquote has-plumber-bg inspiration-memorial inspiration-necromancy-card">
-                <div className="inspiration-card-ribbon text-plumber-color">
-                  <span>💀 NECROMANCIA · DANÇA MACABRA</span>
-                </div>
-                <p className="text-plumber-color inspiration-rip">
-                  <span className="inspiration-cross">†</span>
-                  rip touro gay
-                  <span className="inspiration-cross">†</span>
-                </p>
-                <p className="text-galaxy-color mt-4">2025 - 2026</p>
-                <p className="text-nature-color mt-4">
-                  margem norte do lago
-                  <br />
-                  (morreu pra bixo CR5 LOL)
-                </p>
-              </blockquote>
-            </div>
-          </div>
-
-          {/* 3. Bardic Chronicle / Feats Log */}
-          <div className="inspiration-recap-stage">
-            <span className="inspiration-recap-spark inspiration-recap-spark-left">✦</span>
-            <span className="inspiration-recap-spark inspiration-recap-spark-right">✦</span>
-            <span className="inspiration-recap-spark inspiration-recap-spark-bl">✧</span>
-            <span className="inspiration-recap-spark inspiration-recap-spark-br">✧</span>
-
-            <blockquote className="snes-blockquote has-nature-bg inspiration-recap inspiration-chronicle-card">
-              <div className="inspiration-card-ribbon text-nature-color">
-                <span>✨ LENDAS &amp; FAÇANHAS · FOGO DAS FADAS</span>
-                <span className="inspiration-feat-counter">{ACHIEVEMENTS.length} FEITOS</span>
-              </div>
-              <p className="text-nature-color inspiration-recap-title">até agora:</p>
-              <ul className="inspiration-recap-list text-galaxy-color">
-                {ACHIEVEMENTS.map((item, index) => (
-                  <li
-                    key={item.text}
-                    className={`inspiration-feat-item ${item.isNew ? 'is-new-feat' : ''}`}
-                    style={
-                      {
-                        '--feat-delay': `${index * 0.06}s`,
-                        '--feat-color': item.schoolColor,
-                      } as CSSProperties
-                    }
-                  >
-                    <span className="inspiration-feat-icon" aria-hidden="true">
-                      {item.icon}
-                    </span>
-                    <span className="inspiration-feat-text">{item.text}</span>
-                    {item.isNew && <span className="inspiration-new-badge">★ NOVO!</span>}
-                  </li>
-                ))}
-              </ul>
-            </blockquote>
-          </div>
-
-          <PrimaryButton
+          <button
             type="button"
             onClick={onBack}
-            color="galaxy"
-            className="inspiration-back-btn"
+            className="bag-icon-btn bag-icon-btn--danger"
+            title="Voltar aos perfis"
+            aria-label="Voltar aos perfis"
           >
-            Voltar aos perfis
-          </PrimaryButton>
+            <BackArrowIcon />
+          </button>
         </div>
+      </header>
+
+      {surgeIndex !== null && (
+        <div className="notes-invisible-ink-banner" role="status">
+          <span>{WILD_MAGIC_SURGES[surgeIndex]}</span>
+        </div>
+      )}
+
+      {/* DESIGN B: Tavern Herald Broadsheet (3-Column Gazette) */}
+      <div className="sheet-bento-grid-a">
+        <section className="bag-b-col bag-b-col--boi">
+          <div className="bag-b-col-head">
+            <h2 className="text-sunshine-color bag-b-col-title">🔮 PRÓXIMA SESSÃO #26</h2>
+          </div>
+          <DiscreteScrollBox variant="boi">
+            <div className="recap-v2-card recap-v2-card--divination">
+              <ArcaneSigilSvg className="recap-v2-sigil-bg" />
+              <div className="recap-v2-session-rows">
+                <div className="bag-v2-item">
+                  <span className="bag-v2-qty-badge bag-v2-qty-badge--amber">📅 DATA</span>
+                  <span className="bag-v2-item-name">20/12 · Sessão 26</span>
+                </div>
+                <div className="bag-v2-item">
+                  <span className="bag-v2-qty-badge">🧭 ONDE PARARAM</span>
+                  <span className="bag-v2-item-name" style={{ whiteSpace: 'normal' }}>
+                    Escada pra tribo ou pra caverna do gigante.
+                  </span>
+                </div>
+              </div>
+            </div>
+          </DiscreteScrollBox>
+        </section>
+
+        <section className="bag-b-col bag-b-col--magic">
+          <div className="bag-b-col-head">
+            <h2 className="text-plumber-color bag-b-col-title">💀 MEMORIAL DA TAVERNA</h2>
+          </div>
+          <DiscreteScrollBox variant="magic">
+            <div className="recap-v2-card recap-v2-card--necromancy">
+              <div className="recap-v2-skeletons">
+                <DancingSkeleton className="inspiration-skeleton" delay={0} />
+                <DancingSkeleton className="inspiration-skeleton" flip delay={0.15} />
+                <DancingSkeleton className="inspiration-skeleton" delay={0.3} />
+              </div>
+              <p className="text-plumber-color recap-v2-rip">† RIP TOURO GAY (2025–2026) †</p>
+              <p className="text-nature-color recap-v2-rip-sub">
+                Margem norte do lago · (morreu pra bixo CR5 LOL)
+              </p>
+            </div>
+          </DiscreteScrollBox>
+        </section>
+
+        <section className="bag-b-col bag-b-col--common">
+          <div className="bag-b-col-head">
+            <div className="bag-b-title-group">
+              <h2 className="text-ocean-color bag-b-col-title">✨ FEITOS DO GRUPO</h2>
+              <span className="bag-b-count">{ACHIEVEMENTS.length}</span>
+            </div>
+          </div>
+          <DiscreteScrollBox variant="common">
+            <div className="bag-v2-list">
+              {ACHIEVEMENTS.map((item) => (
+                <div
+                  key={item.text}
+                  className={`bag-v2-item ${item.isNew ? 'bag-v2-item--magic' : ''}`}
+                  style={{ '--feat-color': item.schoolColor } as CSSProperties}
+                >
+                  <span className="bag-v2-qty-badge" style={{ borderColor: item.schoolColor, color: item.schoolColor }}>
+                    {item.icon}
+                  </span>
+                  <span className="bag-v2-item-name" title={item.text}>
+                    {item.text}
+                  </span>
+                  {item.isNew && <span className="bag-v2-qty-badge bag-v2-qty-badge--amber">NOVO</span>}
+                </div>
+              ))}
+            </div>
+          </DiscreteScrollBox>
+        </section>
       </div>
-    </ParticlesProvider>
+    </div>
   )
 }

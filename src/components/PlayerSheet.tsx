@@ -17,29 +17,77 @@ import { BagPage } from './BagPage'
 import { ClassFeatureSection, SpellcastingSections } from './ClassSections'
 import { LevelUpNoticeModal } from './LevelUpNoticeModal'
 import {
-  SectionTitle,
   Field,
   TextArea,
-  AddButton,
-  PrimaryButton,
   CheckboxField,
   SheetRow,
   CompactSheetItem,
-  PixelScrollList,
+  DiscreteScrollBox,
+  BackArrowIcon,
+  SaveDiskIcon,
+  PlusIcon,
+  CheckIcon,
+  TrashIcon,
+  DiceD20Icon,
 } from './ui'
 import { AvatarFrame } from './AvatarFrame'
 import { SnesAccentProvider } from '../contexts/SnesAccentContext'
 import { profileToSnesColor, snesTextClass } from '../lib/snes'
 import { getActiveNoticeForProfile, getNoticeFromCharacter, dismissLevelUpNoticeForProfile } from '../lib/level-up-store'
+import { PsychedelicWizard } from './PsychedelicWizard'
+import { DancingSkeleton } from './save/DancingSkeleton'
 
-const ABILITY_LABELS: { key: keyof Character['abilities']; label: string }[] = [
-  { key: 'strength', label: 'FOR' },
-  { key: 'dexterity', label: 'DES' },
-  { key: 'constitution', label: 'CON' },
-  { key: 'intelligence', label: 'INT' },
-  { key: 'wisdom', label: 'SAB' },
-  { key: 'charisma', label: 'CAR' },
+const ABILITY_META: {
+  key: keyof Character['abilities']
+  short: string
+  full: string
+  skills: string[]
+}[] = [
+  { key: 'strength', short: 'FOR', full: 'Força', skills: ['Atletismo'] },
+  {
+    key: 'dexterity',
+    short: 'DES',
+    full: 'Destreza',
+    skills: ['Acrobacia', 'Furtividade', 'Prestidigitação'],
+  },
+  { key: 'constitution', short: 'CON', full: 'Constituição', skills: ['Concentração / Vigor'] },
+  {
+    key: 'intelligence',
+    short: 'INT',
+    full: 'Inteligência',
+    skills: ['Arcanismo', 'História', 'Investigação', 'Natureza', 'Religião'],
+  },
+  {
+    key: 'wisdom',
+    short: 'SAB',
+    full: 'Sabedoria',
+    skills: ['Intuição', 'Lidar c/ Animais', 'Medicina', 'Percepção', 'Sobrevivência'],
+  },
+  {
+    key: 'charisma',
+    short: 'CAR',
+    full: 'Carisma',
+    skills: ['Atuação', 'Enganação', 'Intimidação', 'Persuasão'],
+  },
 ]
+
+const COIN_FIELDS: { key: keyof Character['currency']; label: string; color: string }[] = [
+  { key: 'copper', label: 'PC', color: '#d97706' },
+  { key: 'silver', label: 'PP', color: '#94a3b8' },
+  { key: 'electrum', label: 'PE', color: '#38bdf8' },
+  { key: 'gold', label: 'PO', color: '#facc15' },
+  { key: 'platinum', label: 'PL', color: '#e2e8f0' },
+]
+
+function calcModifierNum(scoreStr: string): number {
+  const n = Number.parseInt(scoreStr, 10)
+  if (!Number.isFinite(n)) return 0
+  return Math.floor((n - 10) / 2)
+}
+
+function formatMod(mod: number): string {
+  return mod >= 0 ? `+${mod}` : `${mod}`
+}
 
 function createCharacterForProfile(profile: PlayerProfile): Character {
   const preset = createGuestCharacterPreset(profile.id)
@@ -83,6 +131,27 @@ function normalizeForProfile(profile: PlayerProfile, character: Character): Char
   )
 }
 
+function PixelHeartSvg({ lowHp }: { lowHp: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      width="14"
+      height="14"
+      className={`sheet-pixel-heart ${lowHp ? 'is-low-hp' : ''}`}
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+    >
+      <rect x="2" y="3" width="4" height="2" fill="#ef4444" />
+      <rect x="10" y="3" width="4" height="2" fill="#ef4444" />
+      <rect x="1" y="5" width="14" height="4" fill="#dc2626" />
+      <rect x="2" y="9" width="12" height="2" fill="#b91c1c" />
+      <rect x="4" y="11" width="8" height="2" fill="#991b1b" />
+      <rect x="6" y="13" width="4" height="2" fill="#7f1d1d" />
+      <rect x="3" y="4" width="2" height="2" fill="#fca5a5" />
+    </svg>
+  )
+}
+
 export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean }) {
   const [profileId, setProfileId] = useState<string | null>(() => {
     const saved = getSessionProfile()
@@ -103,6 +172,13 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
   const [editingMagicItemId, setEditingMagicItemId] = useState<string | null>(null)
   const [editingInventoryItemId, setEditingInventoryItemId] = useState<string | null>(null)
   const [levelUpNotice, setLevelUpNotice] = useState<ReturnType<typeof getActiveNoticeForProfile>>(null)
+  const [diceRoll, setDiceRoll] = useState<{
+    label: string
+    d20: number
+    bonus: number
+    total: number
+    rolling: boolean
+  } | null>(null)
   const loadGeneration = useRef(0)
 
   const profile = profileId ? getProfileById(profileId) : undefined
@@ -112,6 +188,14 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
     : pt.admin.cloudOffline
   const snesColor = profile ? profileToSnesColor(profile.id) : 'galaxy'
   const warlockLevel = character.classLevels?.warlock ?? (profile?.id === 'antunes' ? 1 : 0)
+
+  function triggerD20Roll(label: string, bonus = 0) {
+    setDiceRoll({ label, d20: 20, bonus, total: 20 + bonus, rolling: true })
+    setTimeout(() => {
+      const d20 = Math.floor(Math.random() * 20) + 1
+      setDiceRoll({ label, d20, bonus, total: d20 + bonus, rolling: false })
+    }, 360)
+  }
 
   async function loadProfile(id: string) {
     const dataProfile = getProfileById(id)
@@ -137,7 +221,9 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
       ? normalizeForProfile(dataProfile, winner)
       : createCharacterForProfile(dataProfile)
 
-    cacheCharacter(resolved)
+    if (winner) {
+      cacheCharacter(resolved)
+    }
     setCharacter(resolved)
     setLevelUpNotice(getNoticeFromCharacter(resolved) ?? getActiveNoticeForProfile(id))
 
@@ -324,7 +410,7 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
 
   if (loadingProfile) {
     return (
-      <div className="app-shell min-h-screen bg-black flex items-center justify-center">
+      <div className="app-shell min-h-screen flex items-center justify-center">
         <p className="text-galaxy-color">{pt.admin.cloudLoading}</p>
       </div>
     )
@@ -332,6 +418,11 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
 
   const isCaster = isCasterClass(profile.characterClass)
   const isReadOnlyForGuest = includeGuests && !profile.guestOnly
+  const hpCur = Number.parseInt(character.hpCurrent, 10) || 0
+  const hpMax = Math.max(1, Number.parseInt(character.hpMax, 10) || 1)
+  const hpPct = Math.max(0, Math.min(100, Math.round((hpCur / hpMax) * 100)))
+  const isLowHp = hpPct < 45
+  const profBonusNum = Number.parseInt(character.proficiencyBonus.replace(/\D/g, ''), 10) || 3
 
   const classSectionProps = {
     characterClass: profile.characterClass,
@@ -348,7 +439,13 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
 
   return (
     <SnesAccentProvider color={snesColor}>
-      <div className={`app-shell app-sheet min-h-screen bg-black ${isReadOnlyForGuest ? 'sheet-readonly' : ''}`}>
+      <div
+        className={`app-shell party-page bag-page bag-page--B sheet-page-v2 sheet-page--C ${
+          isReadOnlyForGuest ? 'sheet-readonly' : ''
+        } ${diceRoll && !diceRoll.rolling && diceRoll.d20 === 1 ? 'is-crit-fumble' : ''}`}
+      >
+        <PsychedelicWizard mode="sheet" />
+
         {isSaving && <div className="save-dim" aria-hidden="true" />}
         {showSaveDance && (
           <div className="save-minotaur-pop" aria-hidden="true">
@@ -377,300 +474,533 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
           />
         )}
 
-        <div className="sheet-page">
-          {cloudHint && (
-            <p className="text-galaxy-color sheet-cloud-hint mb-4">{cloudHint}</p>
-          )}
-          <div className="sheet-layout">
-            <aside className="sheet-sidebar">
-              <div className="sheet-header-actions">
-                <button
-                  type="button"
-                  className="snes-link text-galaxy-color sheet-back-link"
-                  onClick={backToPicker}
-                >
-                  {pt.partyShared.back}
-                </button>
+        {/* Official 5e Character Banner Header */}
+        <header className="dnd5e-header-banner">
+          <div className="dnd5e-header-identity">
+            <AvatarFrame src={profile.image} alt={profile.characterName} size="sm" />
+            <div className="dnd5e-title-stack">
+              <div className="dnd5e-name-row">
+                <h1 className={`snes-container-title bag-v2-title ${snesTextClass(snesColor)}`}>
+                  {character.name || profile.characterName}
+                </h1>
+                <span className="bag-v2-qty-badge bag-v2-qty-badge--amber">
+                  NV. {character.level}
+                </span>
+                <span className="bag-v2-qty-badge">
+                  PROF {character.proficiencyBonus || '+3'}
+                </span>
               </div>
-              <fieldset disabled={isReadOnlyForGuest} className="sheet-fieldset-reset">
-              <div className="sheet-header">
-                <AvatarFrame src={profile.image} alt={profile.characterName} size="lg" />
-                <div className="sheet-header-text">
-                  <h1 className={snesTextClass(snesColor)}>{profile.characterName}</h1>
-                  <p className="text-galaxy-color">{profile.playerName}</p>
-                  <p className="text-galaxy-color opacity-80">
-                    {profile.classLabel}
-                    {profile.subclassLabel ? ` · ${profile.subclassLabel}` : ''}
-                    {` · ${t.fields.level} ${character.level}`}
-                  </p>
-                </div>
+              <div className="dnd5e-Identity-pills">
+                <label className="dnd5e-inline-pill">
+                  <span>CLASSE:</span>
+                  <input
+                    type="text"
+                    value={character.class}
+                    onChange={(e) => update('class', e.target.value)}
+                  />
+                </label>
+                <label className="dnd5e-inline-pill">
+                  <span>SUBCLASSE:</span>
+                  <input
+                    type="text"
+                    value={character.subclass}
+                    onChange={(e) => update('subclass', e.target.value)}
+                  />
+                </label>
+                <label className="dnd5e-inline-pill">
+                  <span>RAÇA:</span>
+                  <input
+                    type="text"
+                    value={character.race}
+                    onChange={(e) => update('race', e.target.value)}
+                    placeholder="—"
+                  />
+                </label>
+                <label className="dnd5e-inline-pill">
+                  <span>ANTECEDENTE:</span>
+                  <input
+                    type="text"
+                    value={character.background}
+                    onChange={(e) => update('background', e.target.value)}
+                    placeholder="—"
+                  />
+                </label>
               </div>
+            </div>
+          </div>
 
-              <div className="sheet-section">
-                <SectionTitle>{t.identity}</SectionTitle>
-                <div className="field-grid field-grid-2">
-                  <Field label={t.fields.characterName} value={character.name} onChange={(v) => update('name', v)} />
-                  <Field label={t.fields.playerName} value={character.playerName} onChange={(v) => update('playerName', v)} />
-                  <Field label={t.fields.class} value={character.class} onChange={(v) => update('class', v)} />
-                  <Field label={t.fields.subclass} value={character.subclass} onChange={(v) => update('subclass', v)} />
-                  <Field label={t.fields.race} value={character.race} onChange={(v) => update('race', v)} />
-                  <Field label={t.fields.background} value={character.background} onChange={(v) => update('background', v)} />
-                  <Field label={t.fields.level} value={character.level} onChange={() => {}} type="number" readOnly />
-                  <Field label={t.fields.alignment} value={character.alignment} onChange={(v) => update('alignment', v)} />
-                </div>
+          <div className="bag-header-actions">
+            {cloudHint && <span className="text-plumber-color party-sync-status">{cloudHint}</span>}
+            <button
+              type="button"
+              onClick={() => triggerD20Roll('Teste de Sorte (d20)', profBonusNum)}
+              className="bag-icon-btn bag-icon-btn--amber"
+              title="Rolar d20"
+            >
+              <DiceD20Icon />
+            </button>
+            {!isReadOnlyForGuest && (
+              <button
+                type="button"
+                onClick={() => void handleSave()}
+                disabled={isSaving}
+                className="bag-icon-btn bag-icon-btn--success"
+                title={t.saveButton}
+              >
+                <SaveDiskIcon />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={backToPicker}
+              className="bag-icon-btn bag-icon-btn--danger"
+              title={pt.partyShared.back}
+            >
+              <BackArrowIcon />
+            </button>
+          </div>
+        </header>
+
+        {/* Interactive Pixel d20 Roll Toast */}
+        {diceRoll && (
+          <div
+            className={`sheet-d20-toast ${
+              !diceRoll.rolling && diceRoll.d20 === 20
+                ? 'is-nat20'
+                : !diceRoll.rolling && diceRoll.d20 === 1
+                  ? 'is-nat1'
+                  : ''
+            }`}
+            role="status"
+          >
+            <div className="sheet-d20-toast-main">
+              <DiceD20Icon className={diceRoll.rolling ? 'is-spinning' : ''} />
+              <span>
+                <strong>{diceRoll.label}:</strong>{' '}
+                {diceRoll.rolling
+                  ? 'Rolando d20...'
+                  : `d20 (${diceRoll.d20}) ${diceRoll.bonus >= 0 ? `+ ${diceRoll.bonus}` : `- ${Math.abs(diceRoll.bonus)}`} = ${diceRoll.total}`}
+              </span>
+              {!diceRoll.rolling && diceRoll.d20 === 20 && (
+                <span className="sheet-crit-badge">★ CRÍTICO NATURAL 20! ★</span>
+              )}
+              {!diceRoll.rolling && diceRoll.d20 === 1 && (
+                <span className="sheet-fumble-badge">💀 FALHA CRÍTICA 1! 💀</span>
+              )}
+            </div>
+            {!diceRoll.rolling && diceRoll.d20 === 1 && (
+              <div className="sheet-fumble-skeleton">
+                <DancingSkeleton />
               </div>
+            )}
+            <button
+              type="button"
+              onClick={() => setDiceRoll(null)}
+              className="bag-icon-btn bag-icon-btn--sm"
+            >
+              ×
+            </button>
+          </div>
+        )}
 
-              <div className="sheet-section">
-                <SectionTitle>{t.abilities}</SectionTitle>
-                <div className="field-grid field-grid-3">
-                  {ABILITY_LABELS.map(({ key, label }) => (
-                    <Field
-                      key={key}
-                      label={label}
-                      value={character.abilities[key]}
-                      onChange={(v) => updateAbility(key, v)}
-                      type="number"
-                    />
-                  ))}
-                </div>
+        <fieldset disabled={isReadOnlyForGuest} className="sheet-fieldset-reset sheet-bento-fieldset">
+          <div className="sheet-bento-grid-a sheet-bento-grid-c">
+            {/* ==============================================================
+                LEFT COLUMN: 6 Ability Cards + Grouped Saves & Skills + Left Class Features
+               ============================================================== */}
+            <section className="bag-b-col bag-b-col--boi">
+              <div className="bag-b-col-head">
+                <h2 className="text-sunshine-color bag-b-col-title">
+                  🎲 ATRIBUTOS & PERÍCIAS
+                </h2>
               </div>
-
-              <div className="sheet-section">
-                <SectionTitle>{t.combat}</SectionTitle>
-                <div className="field-grid field-grid-2">
-                  <Field label={t.fields.hpCurrent} value={character.hpCurrent} onChange={(v) => update('hpCurrent', v)} type="number" />
-                  <Field label={t.fields.hpMax} value={character.hpMax} onChange={(v) => update('hpMax', v)} type="number" />
-                  <Field label={t.fields.armorClass} value={character.armorClass} onChange={(v) => update('armorClass', v)} type="number" />
-                  <Field label={t.fields.speed} value={character.speed} onChange={(v) => update('speed', v)} />
-                  <Field label={t.fields.initiative} value={character.initiative} onChange={(v) => update('initiative', v)} />
-                  <Field label={t.fields.proficiencyBonus} value={character.proficiencyBonus} onChange={(v) => update('proficiencyBonus', v)} />
-                </div>
-              </div>
-
-              <div className="sheet-section">
-                <SectionTitle>{t.currency}</SectionTitle>
-                <div className="field-grid field-grid-2 field-grid-currency">
-                  <Field label={t.fields.copper} value={character.currency.copper} onChange={(v) => updateCurrency('copper', v)} type="number" />
-                  <Field label={t.fields.silver} value={character.currency.silver} onChange={(v) => updateCurrency('silver', v)} type="number" />
-                  <Field label={t.fields.electrum} value={character.currency.electrum} onChange={(v) => updateCurrency('electrum', v)} type="number" />
-                  <Field label={t.fields.gold} value={character.currency.gold} onChange={(v) => updateCurrency('gold', v)} type="number" />
-                  <Field label={t.fields.platinum} value={character.currency.platinum} onChange={(v) => updateCurrency('platinum', v)} type="number" />
-                </div>
-              </div>
-              </fieldset>
-            </aside>
-
-            <fieldset disabled={isReadOnlyForGuest} className="sheet-fieldset-reset">
-            <div className="sheet-main">
-              <div className="sheet-main-col">
-                {isCaster && <SpellcastingSections {...classSectionProps} />}
-                <div className="sheet-section">
-                  <SectionTitle>{t.attacks}</SectionTitle>
-                  <PixelScrollList count={character.attacks.length}>
-                    {character.attacks.map((attack) => (
-                      editingAttackId === attack.id ? (
-                        <div key={attack.id} className="compact-edit-panel">
-                          <SheetRow onRemove={() => removeAttack(attack.id)}>
-                            <Field label={t.fields.attackName} value={attack.name} onChange={(v) => updateAttack(attack.id, { name: v })} className="col-span-2" />
-                            <Field label={t.fields.attackBonus} value={attack.bonus} onChange={(v) => updateAttack(attack.id, { bonus: v })} placeholder="+5" />
-                            <Field label={t.fields.attackDamage} value={attack.damage} onChange={(v) => updateAttack(attack.id, { damage: v })} placeholder="1d8+3" />
-                            <Field label={t.fields.attackType} value={attack.damageType} onChange={(v) => updateAttack(attack.id, { damageType: v })} placeholder="cortante" />
-                            <Field label={t.fields.attackNotes} value={attack.notes} onChange={(v) => updateAttack(attack.id, { notes: v })} className="col-span-2" />
-                          </SheetRow>
-                          <button type="button" className="snes-link text-nature-color compact-done" onClick={() => setEditingAttackId(null)}>
-                            [✓] Concluir
-                          </button>
-                        </div>
-                      ) : (
-                        <CompactSheetItem
-                          key={attack.id}
-                          title={attack.name}
-                          meta={[attack.bonus, attack.damage, attack.damageType].filter(Boolean).join(' · ')}
-                          detail={attack.notes}
-                          onEdit={() => setEditingAttackId(attack.id)}
-                          onRemove={() => removeAttack(attack.id)}
-                        />
-                      )
-                    ))}
-                  </PixelScrollList>
-                  <AddButton onClick={addAttack} label={t.addAttack} />
-                </div>
-
-                <div className="sheet-section">
-                  <SectionTitle>{t.magicItems}</SectionTitle>
-                  <PixelScrollList count={character.magicItems.length}>
-                    {character.magicItems.map((item) => (
-                      editingMagicItemId === item.id ? (
-                        <div key={item.id} className="compact-edit-panel">
-                          <div className="sheet-row sheet-row-stack">
-                            <div className="sheet-row-fields sheet-row-fields-wide">
-                              <Field label={t.fields.itemName} value={item.name} onChange={(v) => updateMagicItem(item.id, { name: v })} />
-                              <CheckboxField
-                                label={t.fields.attuned}
-                                checked={item.attuned}
-                                onChange={(v) => updateMagicItem(item.id, { attuned: v })}
-                              />
-                              <CheckboxField
-                                label={t.fields.equipped}
-                                checked={item.equipped}
-                                onChange={(v) => updateMagicItem(item.id, { equipped: v })}
-                              />
-                              <CheckboxField
-                                label={t.fields.personal}
-                                checked={Boolean(item.personal)}
-                                onChange={(v) => updateMagicItem(item.id, { personal: v })}
-                              />
-                              <TextArea
-                                label={t.fields.description}
-                                value={item.description}
-                                onChange={(v) => updateMagicItem(item.id, { description: v })}
-                                rows={2}
-                              />
-                            </div>
-                            <div className="sheet-row-action">
+              <DiscreteScrollBox variant="boi">
+                <div className="sheet-v2-stack sheet-v2-stack--fill">
+                  <div className="dnd5e-grouped-abilities-list">
+                    {ABILITY_META.map(({ key, short, full, skills }) => {
+                      const mod = calcModifierNum(character.abilities[key])
+                      return (
+                        <div key={key} className="dnd5e-grouped-ability-card">
+                          <div className="dnd5e-grouped-left">
+                            <span className="dnd5e-stat-name">{short}</span>
+                            <button
+                              type="button"
+                              onClick={() => triggerD20Roll(`Teste de ${full}`, mod)}
+                              className="dnd5e-stat-big-mod"
+                            >
+                              {formatMod(mod)}
+                            </button>
+                            <input
+                              type="number"
+                              value={character.abilities[key]}
+                              onChange={(e) => updateAbility(key, e.target.value)}
+                              className="dnd5e-stat-oval-score"
+                            />
+                          </div>
+                          <div className="dnd5e-grouped-skills">
+                            <button
+                              type="button"
+                              onClick={() => triggerD20Roll(`Salvaguarda de ${full}`, mod)}
+                              className="dnd5e-skill-chip is-save"
+                            >
+                              <span>★ Salvaguarda</span>
+                              <strong>{formatMod(mod)}</strong>
+                            </button>
+                            {skills.map((skill) => (
                               <button
+                                key={skill}
                                 type="button"
-                                onClick={() => removeMagicItem(item.id)}
-                                className="snes-link text-plumber-color"
-                                title="Remover"
+                                onClick={() => triggerD20Roll(skill, mod)}
+                                className="dnd5e-skill-chip"
                               >
-                                [x]
+                                <span>{skill}</span>
+                                <strong>{formatMod(mod)}</strong>
                               </button>
-                            </div>
+                            ))}
+                          </div>
                         </div>
-                          <button type="button" className="snes-link text-nature-color compact-done" onClick={() => setEditingMagicItemId(null)}>
-                            [✓] Concluir
-                          </button>
-                        </div>
-                      ) : (
-                        <CompactSheetItem
-                          key={item.id}
-                          title={item.name}
-                          meta={[
-                            item.attuned ? t.fields.attuned : null,
-                            item.equipped ? t.fields.equipped : null,
-                            item.personal ? t.fields.personal : null,
-                          ]
-                            .filter(Boolean)
-                            .join(' · ') || undefined}
-                          detail={item.description}
-                          onEdit={() => setEditingMagicItemId(item.id)}
-                          onRemove={() => removeMagicItem(item.id)}
-                        />
                       )
-                    ))}
-                  </PixelScrollList>
-                  <AddButton onClick={addMagicItem} label={t.addMagicItem} />
-                </div>
+                    })}
+                  </div>
 
-                <div className="sheet-section">
-                  <SectionTitle>{t.inventory}</SectionTitle>
-                  <PixelScrollList count={character.inventory.length}>
-                    {character.inventory.map((item) => (
-                      editingInventoryItemId === item.id ? (
-                        <div key={item.id} className="compact-edit-panel">
-                          <div className="sheet-row sheet-row-stack">
-                            <div className="sheet-row-fields sheet-row-fields-wide">
-                              <Field
-                                label={t.fields.item}
-                                value={item.name}
-                                onChange={(v) => updateInventoryItem(item.id, { name: v })}
-                                className="col-span-2"
-                              />
-                              <Field
-                                label={t.fields.quantity}
-                                value={item.quantity}
-                                onChange={(v) => updateInventoryItem(item.id, { quantity: v })}
-                                type="number"
-                              />
-                              <Field
-                                label={t.fields.notes}
-                                value={item.notes}
-                                onChange={(v) => updateInventoryItem(item.id, { notes: v })}
-                                className="col-span-2"
-                              />
-                              <CheckboxField
-                                label={t.fields.personal}
-                                checked={Boolean(item.personal)}
-                                onChange={(v) => updateInventoryItem(item.id, { personal: v })}
-                              />
-                            </div>
-                            <div className="sheet-row-action">
+                  {/* Left-Column Class Features (Inspiração Bárdica, Versatilidade, Canção de Descanso / Estilo de Luta, Manobras) */}
+                  <ClassFeatureSection {...classSectionProps} placement="left" />
+                </div>
+              </DiscreteScrollBox>
+            </section>
+
+            {/* ==============================================================
+                CENTER COLUMN: Compact Vitals + Attacks + Side-by-Side Conjuração
+               ============================================================== */}
+            <section className="bag-b-col bag-b-col--magic">
+              {/* Compact 4-up Combat Vitals Strip (CA, Iniciativa, Desloc., PV) */}
+              <div className="dnd5e-combat-strip-4">
+                <label className="dnd5e-shield-badge">
+                  <span className="dnd5e-badge-kicker">🛡️ CA</span>
+                  <input
+                    type="number"
+                    value={character.armorClass}
+                    onChange={(e) => update('armorClass', e.target.value)}
+                    className="dnd5e-badge-big-input"
+                  />
+                </label>
+                <label className="dnd5e-shield-badge">
+                  <span className="dnd5e-badge-kicker">⚡ INIC.</span>
+                  <input
+                    type="text"
+                    value={character.initiative}
+                    onChange={(e) => update('initiative', e.target.value)}
+                    className="dnd5e-badge-big-input"
+                  />
+                </label>
+                <label className="dnd5e-shield-badge">
+                  <span className="dnd5e-badge-kicker">🥾 DESLOC.</span>
+                  <input
+                    type="text"
+                    value={character.speed}
+                    onChange={(e) => update('speed', e.target.value)}
+                    className="dnd5e-badge-big-input"
+                  />
+                </label>
+                <div className="dnd5e-hp-compact-badge">
+                  <div className="dnd5e-hp-banner-top">
+                    <div className="bag-b-title-group">
+                      <PixelHeartSvg lowHp={isLowHp} />
+                      <span className="dnd5e-badge-kicker">PV</span>
+                    </div>
+                    <div className="dnd5e-hp-inputs">
+                      <input
+                        type="number"
+                        value={character.hpCurrent}
+                        onChange={(e) => update('hpCurrent', e.target.value)}
+                        className="dnd5e-hp-num-input"
+                      />
+                      <span>/</span>
+                      <input
+                        type="number"
+                        value={character.hpMax}
+                        onChange={(e) => update('hpMax', e.target.value)}
+                        className="dnd5e-hp-num-input"
+                      />
+                    </div>
+                  </div>
+                  <div className="sheet-hp-bar-track" style={{ width: '100%' }}>
+                    <div className="sheet-hp-bar-fill" style={{ width: `${hpPct}%` }} />
+                  </div>
+                </div>
+              </div>
+
+              <DiscreteScrollBox variant="magic">
+                <div className="sheet-v2-stack sheet-v2-stack--fill">
+                  {/* Attacks Sub-panel */}
+                  <div className="dnd5e-subpanel">
+                    <div className="sheet-bento-subhead">
+                      <h3 className="text-plumber-color bag-b-col-title">⚔️ {t.attacks}</h3>
+                      <button
+                        type="button"
+                        onClick={addAttack}
+                        className="bag-icon-btn bag-icon-btn--amber bag-icon-btn--sm"
+                        title={t.addAttack}
+                      >
+                        <PlusIcon />
+                      </button>
+                    </div>
+
+                    <div className="bag-v2-list">
+                      {character.attacks.map((attack) =>
+                        editingAttackId === attack.id ? (
+                          <div key={attack.id} className="bag-v2-edit-card">
+                            <SheetRow onRemove={() => removeAttack(attack.id)}>
+                              <Field label={t.fields.attackName} value={attack.name} onChange={(v) => updateAttack(attack.id, { name: v })} className="col-span-2" />
+                              <Field label={t.fields.attackBonus} value={attack.bonus} onChange={(v) => updateAttack(attack.id, { bonus: v })} placeholder="+5" />
+                              <Field label={t.fields.attackDamage} value={attack.damage} onChange={(v) => updateAttack(attack.id, { damage: v })} placeholder="1d8+3" />
+                              <Field label={t.fields.attackType} value={attack.damageType} onChange={(v) => updateAttack(attack.id, { damageType: v })} placeholder="cortante" />
+                              <Field label={t.fields.attackNotes} value={attack.notes} onChange={(v) => updateAttack(attack.id, { notes: v })} className="col-span-2" />
+                            </SheetRow>
+                            <div className="bag-v2-edit-actions">
                               <button
                                 type="button"
-                                onClick={() => removeInventoryItem(item.id)}
-                                className="snes-link text-plumber-color"
-                                title="Remover"
+                                className="bag-icon-btn bag-icon-btn--success bag-icon-btn--sm"
+                                onClick={() => setEditingAttackId(null)}
+                                title="Concluir"
                               >
-                                [x]
+                                <CheckIcon />
                               </button>
                             </div>
                           </div>
-                          <button
-                            type="button"
-                            className="snes-link text-nature-color compact-done"
-                            onClick={() => setEditingInventoryItemId(null)}
-                          >
-                            [✓] Concluir
-                          </button>
-                        </div>
-                      ) : (
-                        <CompactSheetItem
-                          key={item.id}
-                          title={item.name}
-                          meta={[
-                            item.quantity && `×${item.quantity}`,
-                            item.notes,
-                            item.personal ? t.fields.personal : null,
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')}
-                          onEdit={() => setEditingInventoryItemId(item.id)}
-                          onRemove={() => removeInventoryItem(item.id)}
+                        ) : (
+                          <div key={attack.id} className="bag-v2-item dnd5e-attack-row">
+                            <button
+                              type="button"
+                              className="bag-v2-item-btn"
+                              onClick={() => setEditingAttackId(attack.id)}
+                            >
+                              <span className="bag-v2-qty-badge bag-v2-qty-badge--amber">
+                                {attack.bonus || '+0'}
+                              </span>
+                              <div className="bag-v2-item-main" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
+                                <span className="bag-v2-item-name">{attack.name || 'Novo Ataque'}</span>
+                                <span className="bag-v2-item-note">
+                                  {[attack.damage, attack.damageType, attack.notes].filter(Boolean).join(' · ')}
+                                </span>
+                              </div>
+                            </button>
+                            <button
+                              type="button"
+                              className="bag-icon-btn bag-icon-btn--sm"
+                              onClick={() =>
+                                triggerD20Roll(
+                                  attack.name || 'Ataque',
+                                  Number.parseInt(attack.bonus.replace(/\D/g, ''), 10) || 0,
+                                )
+                              }
+                              title="Rolar Ataque d20"
+                            >
+                              🎲
+                            </button>
+                            <button
+                              type="button"
+                              className="bag-icon-btn bag-icon-btn--danger bag-icon-btn--sm"
+                              onClick={() => removeAttack(attack.id)}
+                              title="Remover"
+                            >
+                              <TrashIcon />
+                            </button>
+                          </div>
+                        ),
+                      )}
+                      {character.attacks.length === 0 && (
+                        <p className="text-galaxy-color bag-empty">Nenhum ataque cadastrado.</p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Side-by-side Conjuração + Espaços & Truques + Magias */}
+                  {isCaster && <SpellcastingSections {...classSectionProps} />}
+
+                  {/* Class Features placed in Center Column so all 3 columns share height evenly */}
+                  <ClassFeatureSection {...classSectionProps} />
+                </div>
+              </DiscreteScrollBox>
+            </section>
+
+            {/* ==============================================================
+                RIGHT COLUMN: Coin Purse + Magic Items + Inventory + Notes
+               ============================================================== */}
+            <section className="bag-b-col bag-b-col--common">
+              <div className="bag-b-col-head">
+                <h2 className="text-ocean-color bag-b-col-title">
+                  🎒 TESOURO, RELÍQUIAS & MOCHILA
+                </h2>
+              </div>
+              <DiscreteScrollBox variant="common">
+                <div className="sheet-v2-stack sheet-v2-stack--fill">
+                  {/* Compact Inline Coin Purse */}
+                  <div className="dnd5e-coin-purse">
+                    {COIN_FIELDS.map((coin) => (
+                      <label key={coin.key} className="dnd5e-coin-box" style={{ borderColor: coin.color }}>
+                        <span className="dnd5e-coin-tag" style={{ color: coin.color }}>
+                          {coin.label}
+                        </span>
+                        <input
+                          type="number"
+                          value={character.currency[coin.key]}
+                          onChange={(e) => updateCurrency(coin.key, e.target.value)}
+                          className="dnd5e-coin-input"
                         />
-                      )
+                      </label>
                     ))}
-                  </PixelScrollList>
-                  <AddButton onClick={addInventoryItem} label={t.addItem} />
+                  </div>
+
+                  {/* Magic Items */}
+                  <div className="dnd5e-right-box">
+                    <div className="sheet-bento-subhead">
+                      <h3 className="text-phantom-color bag-b-col-title">
+                        ✨ {t.magicItems} ({character.magicItems.length})
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={addMagicItem}
+                        className="bag-icon-btn bag-icon-btn--amber bag-icon-btn--sm"
+                        title={t.addMagicItem}
+                      >
+                        <PlusIcon />
+                      </button>
+                    </div>
+                    <div className="bag-v2-list">
+                      {character.magicItems.map((item) =>
+                        editingMagicItemId === item.id ? (
+                          <div key={item.id} className="bag-v2-edit-card">
+                            <div className="sheet-row-fields sheet-row-fields-wide">
+                              <Field label={t.fields.itemName} value={item.name} onChange={(v) => updateMagicItem(item.id, { name: v })} />
+                              <CheckboxField label={t.fields.attuned} checked={item.attuned} onChange={(v) => updateMagicItem(item.id, { attuned: v })} />
+                              <CheckboxField label={t.fields.equipped} checked={item.equipped} onChange={(v) => updateMagicItem(item.id, { equipped: v })} />
+                              <CheckboxField label={t.fields.personal} checked={Boolean(item.personal)} onChange={(v) => updateMagicItem(item.id, { personal: v })} />
+                              <TextArea label={t.fields.description} value={item.description} onChange={(v) => updateMagicItem(item.id, { description: v })} rows={2} />
+                            </div>
+                            <div className="bag-v2-edit-actions">
+                              <button
+                                type="button"
+                                className="bag-icon-btn bag-icon-btn--success bag-icon-btn--sm"
+                                onClick={() => setEditingMagicItemId(null)}
+                                title="Concluir"
+                              >
+                                <CheckIcon />
+                              </button>
+                              <button
+                                type="button"
+                                className="bag-icon-btn bag-icon-btn--danger bag-icon-btn--sm"
+                                onClick={() => removeMagicItem(item.id)}
+                                title="Remover"
+                              >
+                                <TrashIcon />
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <CompactSheetItem
+                            key={item.id}
+                            title={item.name}
+                            meta={[
+                              item.attuned ? t.fields.attuned : null,
+                              item.equipped ? t.fields.equipped : null,
+                              item.personal ? t.fields.personal : null,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ') || undefined}
+                            detail={item.description}
+                            onEdit={() => setEditingMagicItemId(item.id)}
+                            onRemove={() => removeMagicItem(item.id)}
+                          />
+                        ),
+                      )}
+                      {character.magicItems.length === 0 && (
+                        <p className="text-galaxy-color bag-empty">Nenhum item mágico.</p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Common Inventory */}
+                  <div className="dnd5e-right-box">
+                    <div className="sheet-bento-subhead">
+                      <h3 className="text-ocean-color bag-b-col-title">
+                        🎒 {t.inventory} ({character.inventory.length})
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={addInventoryItem}
+                        className="bag-icon-btn bag-icon-btn--amber bag-icon-btn--sm"
+                        title={t.addItem}
+                      >
+                        <PlusIcon />
+                      </button>
+                    </div>
+                    <div className="bag-v2-list">
+                      {character.inventory.map((item) =>
+                        editingInventoryItemId === item.id ? (
+                          <div key={item.id} className="bag-v2-edit-card">
+                            <div className="sheet-row-fields sheet-row-fields-wide">
+                              <Field label={t.fields.item} value={item.name} onChange={(v) => updateInventoryItem(item.id, { name: v })} className="col-span-2" />
+                              <Field label={t.fields.quantity} value={item.quantity} onChange={(v) => updateInventoryItem(item.id, { quantity: v })} type="number" />
+                              <Field label={t.fields.notes} value={item.notes} onChange={(v) => updateInventoryItem(item.id, { notes: v })} className="col-span-2" />
+                              <CheckboxField label={t.fields.personal} checked={Boolean(item.personal)} onChange={(v) => updateInventoryItem(item.id, { personal: v })} />
+                            </div>
+                            <div className="bag-v2-edit-actions">
+                              <button
+                                type="button"
+                                className="bag-icon-btn bag-icon-btn--success bag-icon-btn--sm"
+                                onClick={() => setEditingInventoryItemId(null)}
+                                title="Concluir"
+                              >
+                                <CheckIcon />
+                              </button>
+                              <button
+                                type="button"
+                                className="bag-icon-btn bag-icon-btn--danger bag-icon-btn--sm"
+                                onClick={() => removeInventoryItem(item.id)}
+                                title="Remover"
+                              >
+                                <TrashIcon />
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <CompactSheetItem
+                            key={item.id}
+                            title={item.name}
+                            meta={[
+                              item.quantity && `×${item.quantity}`,
+                              item.notes,
+                              item.personal ? t.fields.personal : null,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                            onEdit={() => setEditingInventoryItemId(item.id)}
+                            onRemove={() => removeInventoryItem(item.id)}
+                          />
+                        ),
+                      )}
+                      {character.inventory.length === 0 && (
+                        <p className="text-galaxy-color bag-empty">Mochila vazia.</p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Character Notes */}
+                  <div className="dnd5e-notes-compact">
+                    <TextArea
+                      label={t.fields.characterNotes}
+                      value={character.notes}
+                      onChange={(v) => update('notes', v)}
+                      rows={3}
+                      placeholder={t.fields.notesPlaceholder}
+                    />
+                  </div>
                 </div>
-              </div>
-
-              <div className="sheet-main-col">
-                <ClassFeatureSection {...classSectionProps} />
-
-                <div className="sheet-section">
-                  <SectionTitle>{t.notes}</SectionTitle>
-                  <TextArea
-                    label={t.fields.characterNotes}
-                    value={character.notes}
-                    onChange={(v) => update('notes', v)}
-                    rows={5}
-                    placeholder={t.fields.notesPlaceholder}
-                  />
-                </div>
-              </div>
-            </div>
-            </fieldset>
+              </DiscreteScrollBox>
+            </section>
           </div>
-
-          <div className="flex justify-center lg:hidden mt-8">
-            <PrimaryButton
-              disabled={isReadOnlyForGuest}
-              onClick={() => void handleSave()}
-              className="w-full max-w-md text-center"
-            >
-              {t.saveButton}
-            </PrimaryButton>
-          </div>
-        </div>
-
-        <PrimaryButton
-          disabled={isReadOnlyForGuest}
-          onClick={() => void handleSave()}
-          className="sheet-save-desktop hidden lg:block text-center"
-        >
-          {t.saveButton}
-        </PrimaryButton>
+        </fieldset>
       </div>
     </SnesAccentProvider>
   )

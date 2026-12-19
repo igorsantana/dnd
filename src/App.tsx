@@ -3,17 +3,23 @@ import { getSessionRole, type AuthRole } from './lib/auth'
 import { LoginGate } from './components/LoginGate'
 import { PlayerSheet } from './components/PlayerSheet'
 import { AdminPanel } from './components/AdminPanel'
+import { StarryNightBackground } from './components/StarryNightBackground'
 
 export default function App() {
   const [role, setRole] = useState<AuthRole | null>(getSessionRole)
 
-  if (!role) {
-    return <LoginGate onLogin={setRole} />
-  }
-
-  if (role === 'admin') {
-    return <AdminPanel onLogout={() => setRole(null)} />
-  }
-
-  return <PlayerSheet includeGuests={role === 'guest'} />
+  return (
+    <>
+      <StarryNightBackground />
+      <div className="app-cosmic-content">
+        {!role ? (
+          <LoginGate onLogin={setRole} />
+        ) : role === 'admin' ? (
+          <AdminPanel onLogout={() => setRole(null)} />
+        ) : (
+          <PlayerSheet includeGuests={role === 'guest'} />
+        )}
+      </div>
+    </>
+  )
 }

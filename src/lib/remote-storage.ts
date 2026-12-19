@@ -24,13 +24,31 @@ export function mergeCharacterLists(...sources: Character[][]): Character[] {
   return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
 }
 
-/** Prefer newer complete records; cloud wins ties or invalid local timestamps. */
+function isBlankCharacter(c: Character): boolean {
+  const hasStats =
+    Boolean(c.hpMax?.trim()) ||
+    Boolean(c.armorClass?.trim()) ||
+    (c.inventory?.length ?? 0) > 0 ||
+    (c.magicItems?.length ?? 0) > 0 ||
+    (c.spells?.length ?? 0) > 0 ||
+    (c.attacks?.length ?? 0) > 0
+  return !hasStats
+}
+
+/** Prefer newer complete records; never let an unpopulated local fallback clobber a populated cloud character. */
 export function pickNewerCharacter(
   local: Character | undefined,
   cloud: Character | undefined,
 ): Character | undefined {
   if (!local) return cloud
   if (!cloud) return local
+
+  if (isBlankCharacter(local) && !isBlankCharacter(cloud)) {
+    return cloud
+  }
+  if (isBlankCharacter(cloud) && !isBlankCharacter(local)) {
+    return local
+  }
 
   const localTime = Date.parse(local.updatedAt)
   const cloudTime = Date.parse(cloud.updatedAt)

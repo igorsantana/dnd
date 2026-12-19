@@ -9,6 +9,7 @@ import {
   PrimaryButton,
   TextArea,
 } from './ui'
+import { PsychedelicWizard } from './PsychedelicWizard'
 
 interface BagPageProps {
   onBack: () => void
@@ -693,6 +694,7 @@ export function BagPage({ onBack }: BagPageProps) {
 
   return (
     <div className="app-shell party-page bag-page bag-page--B bg-black">
+      <PsychedelicWizard mode="bag" />
       {/* Redesigned Treasury Header */}
       <header className="bag-header-v2">
         <div className="bag-header-brand">

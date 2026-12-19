@@ -4,6 +4,7 @@ import { pt } from '../i18n/pt'
 import { profileToSnesColor, snesTextClass } from '../lib/snes'
 import { AvatarFrame } from './AvatarFrame'
 import { InspirationScreen } from './save/InspirationScreen'
+import { PsychedelicWizard } from './PsychedelicWizard'
 
 export type SharedPageId = 'notes' | 'bag'
 
@@ -101,6 +102,7 @@ export function ProfilePicker({
 
   return (
     <div className="app-shell profile-page profile-page--C min-h-screen bg-black flex flex-col items-center">
+      <PsychedelicWizard mode="profiles" />
       {/* Top Header + Compact Utility Dock */}
       <header className="profile-header-v2">
         <div className="profile-header-brand">
