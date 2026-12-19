@@ -4217,6 +4217,252 @@
   margin-bottom: 0.5rem;
 }
 
+/* ==========================================================================
+   ProfilePicker v2 — SNES Tabbed Roster Stage + Utility Dock
+   ========================================================================== */
+
+.profile-page--C {
+  padding: 2rem 1.25rem 3rem;
+}
+
+.profile-header-v2 {
+  width: 100%;
+  max-width: 74rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem 2rem;
+  margin-bottom: 2rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 3px solid #222;
+}
+
+.profile-header-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.profile-header-brand .profile-title {
+  margin: 0;
+  text-align: left;
+  font-size: clamp(14px, 2.2vw, 20px);
+}
+
+.profile-header-sub {
+  margin: 0;
+  font-size: 8px;
+  line-height: 1.6;
+  opacity: 0.85;
+}
+
+.profile-utility-dock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.75rem;
+}
+
+.profile-dock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.85rem;
+  background: #11141c;
+  border: 3px solid #3a445e;
+  box-shadow: 4px 4px 0 #000, inset 0 0 0 2px #1d2331;
+  color: #fff;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+  text-align: left;
+}
+
+.profile-dock-btn:hover {
+  transform: translateY(-2px);
+  border-color: #7da6ff;
+  background: #171c28;
+}
+
+.profile-dock-btn--recap {
+  background: #231116;
+  border-color: #e85d4c;
+  box-shadow: 4px 4px 0 #000, inset 0 0 0 2px #421a22;
+  animation: profile-recap-blink 1.2s steps(2, end) infinite;
+}
+
+.profile-dock-icon {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  flex-shrink: 0;
+}
+
+.profile-dock-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.profile-dock-kicker {
+  font-size: 7px;
+  color: #8fa3c7;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.profile-dock-btn--recap .profile-dock-kicker {
+  color: #ffb3a7;
+}
+
+.profile-dock-label {
+  font-size: 9px;
+  color: #fff;
+}
+
+/* Profile Card v2 + Lock Badge */
+.profile-avatar-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.profile-readonly-badge {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 5px;
+  font-size: 6px;
+  line-height: 1;
+  color: #cbd5e1;
+  background: rgba(10, 12, 18, 0.92);
+  border: 2px solid #475569;
+  box-shadow: 2px 2px 0 #000;
+  pointer-events: none;
+}
+
+.profile-card-v2 {
+  padding: 0.9rem 0.75rem;
+  background: #0b0d13;
+  border: 3px solid #232838;
+  box-shadow: 4px 4px 0 #000;
+  transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+  width: 100%;
+}
+
+.profile-card-v2.is-hovered,
+.profile-card-v2:hover {
+  transform: translateY(-4px);
+  border-color: var(--card-accent, #7da6ff);
+  background: #121722;
+  box-shadow: 4px 6px 0 #000, 0 0 0 2px var(--card-accent, #7da6ff);
+}
+
+.profile-card-v2 .profile-card-name {
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+.profile-grid-5 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.profile-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .profile-grid-5 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .profile-grid-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 760px) {
+  .profile-grid-5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+  .profile-grid-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.85rem;
+  }
+}
+
+@media (min-width: 1100px) {
+  .profile-grid-5 {
+    gap: 1.15rem;
+  }
+  .profile-grid-4 {
+    gap: 1.15rem;
+  }
+}
+
+/* --- DESIGN C: SNES Tabbed Roster Stage --- */
+.profile-body-c {
+  width: 100%;
+  max-width: 74rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.profile-c-tabs {
+  display: flex;
+  gap: 0.5rem;
+  padding-left: 0.5rem;
+}
+
+.profile-c-tab {
+  padding: 0.85rem 1.35rem;
+  font-size: 9px;
+  color: #8892a6;
+  background: #0d1017;
+  border: 3px solid #252c3d;
+  border-bottom: none;
+  cursor: pointer;
+}
+
+.profile-c-tab.is-active {
+  color: #ffef00;
+  background: #07090e;
+  border-color: #4a5978;
+  position: relative;
+  top: 3px;
+  z-index: 2;
+}
+
+.profile-c-tab--guest.is-active {
+  color: #55f7ff;
+  border-color: #28666e;
+}
+
+.profile-c-stage {
+  padding: 1.75rem 1.5rem 2rem;
+  background: #07090e;
+  border: 3px solid #4a5978;
+  box-shadow: 6px 6px 0 #000;
+}
+
+.profile-c-stage--guest {
+  border-color: #28666e;
+}
+
+.profile-c-stage-note {
+  margin: 0 0 1.35rem;
+  font-size: 8px;
+  text-align: center;
+}
+
 .bag-magic-modal-owners .bag-panel-hint {
   margin: 0;
 }
