@@ -16,6 +16,7 @@ export type SubclassId =
   | 'battleMaster'
   | 'samurai'
   | 'openHand'
+  | 'drunkenMaster'
   | 'genie'
   | 'greatOldOne'
 
@@ -121,6 +122,18 @@ export const PLAYER_PROFILES: PlayerProfile[] = [
     subclassLabel: 'O Grande Antigo (The Great Old One)',
     image: '/profiles/tripp.svg',
     accentColor: '#ff4da6',
+    guestOnly: true,
+  },
+  {
+    id: 'chucro',
+    playerName: 'Convidado',
+    characterName: 'Chucro Buarque',
+    characterClass: 'monk',
+    classLabel: 'Monge',
+    subclassId: 'drunkenMaster',
+    subclassLabel: 'Caminho do Mestre Bêbado (Way of the Drunken Master)',
+    image: '/profiles/chucro.png',
+    accentColor: '#f0b840',
     guestOnly: true,
   },
 ]

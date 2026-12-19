@@ -782,4 +782,33 @@ export const CLASS_FEATURE_CATALOG: ClassFeatureDef[] = [
     labelKey: 'wholenessOfBody',
     detailKey: 'wholenessOfBodyDetail',
   },
+
+  // --- Monk: Caminho do Mestre Bêbado (Way of the Drunken Master, levels 3–6) ---
+  {
+    id: 'drunkenBonusProficiencies',
+    characterClass: 'monk',
+    subclassId: 'drunkenMaster',
+    minLevel: 3,
+    kind: 'info',
+    labelKey: 'drunkenBonusProficiencies',
+    detailKey: 'drunkenBonusProficienciesDetail',
+  },
+  {
+    id: 'drunkenTechnique',
+    characterClass: 'monk',
+    subclassId: 'drunkenMaster',
+    minLevel: 3,
+    kind: 'info',
+    labelKey: 'drunkenTechnique',
+    detailKey: 'drunkenTechniqueDetail',
+  },
+  {
+    id: 'tipsySway',
+    characterClass: 'monk',
+    subclassId: 'drunkenMaster',
+    minLevel: 6,
+    kind: 'info',
+    labelKey: 'tipsySway',
+    detailKey: 'tipsySwayDetail',
+  },
 ]

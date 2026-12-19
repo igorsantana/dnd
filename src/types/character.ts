@@ -423,6 +423,42 @@ export function createGuestCharacterPreset(profileId: string): Partial<Character
     }
   }
 
+  if (profileId === 'chucro') {
+    return {
+      id: 'c8bc2000-6060-4000-8000-000000000006',
+      profileId: 'chucro',
+      name: 'Chucro Buarque',
+      playerName: 'Convidado',
+      class: 'Monge',
+      subclass: 'Caminho do Mestre Bêbado (Way of the Drunken Master)',
+      race: 'Aasimar',
+      background: '',
+      level: '6',
+      alignment: '',
+      abilities: {
+        strength: '10',
+        dexterity: '10',
+        constitution: '10',
+        intelligence: '10',
+        wisdom: '10',
+        charisma: '10',
+      },
+      hpMax: '',
+      hpCurrent: '',
+      armorClass: '',
+      speed: '45',
+      initiative: '',
+      proficiencyBonus: '+3',
+      attacks: [],
+      magicItems: [],
+      inventory: [],
+      classFeatures: {
+        extraAttack: '2',
+      },
+      notes: '',
+    }
+  }
+
   return null
 }
 

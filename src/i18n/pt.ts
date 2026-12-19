@@ -339,6 +339,15 @@ export const pt = {
     wholenessOfBody: 'Integridade Corporal (Wholeness of Body)',
     wholenessOfBodyDetail:
       'Ação: recupere PV iguais a 3 × seu nível de monge (1× por descanso longo)',
+    drunkenBonusProficiencies: 'Proficiências Bônus (Mestre Bêbado)',
+    drunkenBonusProficienciesDetail:
+      'Proficiência na perícia Atuação (Performance) e com Suprimentos de Cervejeiro (Brewer’s Supplies)',
+    drunkenTechnique: 'Técnica Bêbada (Drunken Technique)',
+    drunkenTechniqueDetail:
+      'Sempre que usar Rajada de Golpes (Flurry of Blows), você recebe o benefício da ação Desengajar (Disengage) e seu deslocamento aumenta em 3 m (10 ft) até o fim do turno',
+    tipsySway: 'Balanço Embriagado (Tipsy Sway)',
+    tipsySwayDetail:
+      'Levantar-se do chão (Prone) gasta apenas 1,5 m (5 ft) de movimento · Redirecionar Ataque (reação + 1 Ki): quando uma criatura errar um ataque corpo a corpo contra você, faça o ataque acertar outra criatura a 1,5 m de você',
     gooPatron: 'Patrono Transcendental: O Grande Antigo (The Great Old One)',
     gooPatronDetail:
       'Entidade ancestral do Reino Distante ou do vazio entre as estrelas',
