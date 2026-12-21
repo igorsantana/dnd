@@ -1,7 +1,27 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Attack, Character, InventoryItem, MagicItem } from '../types/character'
 import { createEmptyCharacter, createGuestCharacterPreset, mergeCharacterDefaults } from '../types/character'
-import { getProfileById, type PlayerProfile } from '../data/profiles'
+import { getProfileById, type CharacterClass, type PlayerProfile } from '../data/profiles'
+import {
+  ALIGNMENTS,
+  BACKGROUNDS,
+  RACES,
+  SUBCLASS_MIN_LEVEL,
+  SUBCLASS_OPTIONS,
+  effectiveSubclassId,
+  normalizeAlignment,
+  subclassOptionLabel,
+} from '../data/subclasses'
+import { classLevelForFeatures } from '../lib/class-features'
+import {
+  ABILITY_GROUPS,
+  computeSaveBonus,
+  computeSkillBonus,
+  cycleSkillProficiency,
+  formatSigned,
+  syncSkillsWithClassFeatures,
+  toggleSaveProficiency,
+} from '../lib/skills'
 import { cacheCharacter, loadAllCharacters, saveCharacter } from '../lib/storage'
 import {
   fetchCharacterFromCloud,
@@ -28,48 +48,14 @@ import {
   PlusIcon,
   CheckIcon,
   TrashIcon,
-  DiceD20Icon,
+  PillSelect,
+  PillTypeahead,
 } from './ui'
 import { AvatarFrame } from './AvatarFrame'
 import { SnesAccentProvider } from '../contexts/SnesAccentContext'
 import { profileToSnesColor, snesTextClass } from '../lib/snes'
 import { getActiveNoticeForProfile, getNoticeFromCharacter, dismissLevelUpNoticeForProfile } from '../lib/level-up-store'
 import { PsychedelicWizard } from './PsychedelicWizard'
-import { DancingSkeleton } from './save/DancingSkeleton'
-
-const ABILITY_META: {
-  key: keyof Character['abilities']
-  short: string
-  full: string
-  skills: string[]
-}[] = [
-  { key: 'strength', short: 'FOR', full: 'Força', skills: ['Atletismo'] },
-  {
-    key: 'dexterity',
-    short: 'DES',
-    full: 'Destreza',
-    skills: ['Acrobacia', 'Furtividade', 'Prestidigitação'],
-  },
-  { key: 'constitution', short: 'CON', full: 'Constituição', skills: ['Concentração / Vigor'] },
-  {
-    key: 'intelligence',
-    short: 'INT',
-    full: 'Inteligência',
-    skills: ['Arcanismo', 'História', 'Investigação', 'Natureza', 'Religião'],
-  },
-  {
-    key: 'wisdom',
-    short: 'SAB',
-    full: 'Sabedoria',
-    skills: ['Intuição', 'Lidar c/ Animais', 'Medicina', 'Percepção', 'Sobrevivência'],
-  },
-  {
-    key: 'charisma',
-    short: 'CAR',
-    full: 'Carisma',
-    skills: ['Atuação', 'Enganação', 'Intimidação', 'Persuasão'],
-  },
-]
 
 const COIN_FIELDS: { key: keyof Character['currency']; label: string; color: string }[] = [
   { key: 'copper', label: 'PC', color: '#d97706' },
@@ -83,10 +69,6 @@ function calcModifierNum(scoreStr: string): number {
   const n = Number.parseInt(scoreStr, 10)
   if (!Number.isFinite(n)) return 0
   return Math.floor((n - 10) / 2)
-}
-
-function formatMod(mod: number): string {
-  return mod >= 0 ? `+${mod}` : `${mod}`
 }
 
 function createCharacterForProfile(profile: PlayerProfile): Character {
@@ -172,13 +154,6 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
   const [editingMagicItemId, setEditingMagicItemId] = useState<string | null>(null)
   const [editingInventoryItemId, setEditingInventoryItemId] = useState<string | null>(null)
   const [levelUpNotice, setLevelUpNotice] = useState<ReturnType<typeof getActiveNoticeForProfile>>(null)
-  const [diceRoll, setDiceRoll] = useState<{
-    label: string
-    d20: number
-    bonus: number
-    total: number
-    rolling: boolean
-  } | null>(null)
   const loadGeneration = useRef(0)
 
   const profile = profileId ? getProfileById(profileId) : undefined
@@ -188,14 +163,6 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
     : pt.admin.cloudOffline
   const snesColor = profile ? profileToSnesColor(profile.id) : 'galaxy'
   const warlockLevel = character.classLevels?.warlock ?? (profile?.id === 'antunes' ? 1 : 0)
-
-  function triggerD20Roll(label: string, bonus = 0) {
-    setDiceRoll({ label, d20: 20, bonus, total: 20 + bonus, rolling: true })
-    setTimeout(() => {
-      const d20 = Math.floor(Math.random() * 20) + 1
-      setDiceRoll({ label, d20, bonus, total: d20 + bonus, rolling: false })
-    }, 360)
-  }
 
   async function loadProfile(id: string) {
     const dataProfile = getProfileById(id)
@@ -418,21 +385,71 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
 
   const isCaster = isCasterClass(profile.characterClass)
   const isReadOnlyForGuest = includeGuests && !profile.guestOnly
+  const isGuestOwnSheet = includeGuests && Boolean(profile.guestOnly)
+  // Name: guests only. Subclass/race/background/alignment: guests, or players the DM unlocked.
+  const canEditName = isGuestOwnSheet
+  const canEditMechanics =
+    !isReadOnlyForGuest && (isGuestOwnSheet || Boolean(character.mechanicsUnlocked))
+  const lockedTitle = isReadOnlyForGuest ? t.lockedReadOnly : t.lockedByDm
   const hpCur = Number.parseInt(character.hpCurrent, 10) || 0
   const hpMax = Math.max(1, Number.parseInt(character.hpMax, 10) || 1)
   const hpPct = Math.max(0, Math.min(100, Math.round((hpCur / hpMax) * 100)))
   const isLowHp = hpPct < 45
-  const profBonusNum = Number.parseInt(character.proficiencyBonus.replace(/\D/g, ''), 10) || 3
+
+  const mainSubclassId = effectiveSubclassId(character, profile, profile.characterClass)
+  const warlockSubclassId =
+    warlockLevel > 0 && profile.characterClass !== 'warlock'
+      ? effectiveSubclassId(character, profile, 'warlock')
+      : undefined
+
+  /** Subclass pickers: one per class, so Geraldo (Bardo 5 / Bruxo 1) gets college + patron. */
+  const subclassPickers: { cls: CharacterClass; level: number; value: string }[] = [
+    {
+      cls: profile.characterClass,
+      level: classLevelForFeatures(character, profile.characterClass),
+      value: mainSubclassId ?? '',
+    },
+    ...(warlockLevel > 0 && profile.characterClass !== 'warlock'
+      ? [{ cls: 'warlock' as const, level: warlockLevel, value: warlockSubclassId ?? '' }]
+      : []),
+  ]
+
+  function changeSubclass(cls: CharacterClass, value: string) {
+    if (!profile) return
+    const id = SUBCLASS_OPTIONS[cls].find((o) => o.id === value)?.id ?? ''
+    setCharacter((prev) => {
+      const next: Character = {
+        ...prev,
+        subclassIds: { ...prev.subclassIds, [cls]: id },
+      }
+      if (cls === 'warlock') {
+        next.classFeatures = {
+          ...prev.classFeatures,
+          warlockPatron: subclassOptionLabel('warlock', id),
+        }
+      }
+      return normalizeForProfile(profile, next)
+    })
+  }
 
   const classSectionProps = {
     characterClass: profile.characterClass,
-    subclassId: profile.subclassId,
+    subclassId: mainSubclassId,
+    warlockSubclassId,
     character,
     warlockLevel,
     onUpdateSpells: (spells: Character['spells']) => update('spells', spells),
     onUpdateSpellSlots: (spellSlots: Character['spellSlots']) => update('spellSlots', spellSlots),
     onUpdateClassFeatures: (classFeatures: Character['classFeatures']) =>
-      update('classFeatures', classFeatures),
+      setCharacter((prev) => ({
+        ...prev,
+        classFeatures,
+        skillProficiencies: syncSkillsWithClassFeatures(
+          prev,
+          classFeatures,
+          profile.characterClass,
+        ),
+      })),
     onUpdateSpellcasting: (field: 'spellAttackBonus' | 'spellSaveDC', value: string) =>
       update(field, value),
   }
@@ -442,7 +459,7 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
       <div
         className={`app-shell party-page bag-page bag-page--B sheet-page-v2 sheet-page--C ${
           isReadOnlyForGuest ? 'sheet-readonly' : ''
-        } ${diceRoll && !diceRoll.rolling && diceRoll.d20 === 1 ? 'is-crit-fumble' : ''}`}
+        }`}
       >
         <PsychedelicWizard mode="sheet" />
 
@@ -481,7 +498,20 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
             <div className="dnd5e-title-stack">
               <div className="dnd5e-name-row">
                 <h1 className={`snes-container-title bag-v2-title ${snesTextClass(snesColor)}`}>
-                  {character.name || profile.characterName}
+                  {canEditName ? (
+                    <input
+                      type="text"
+                      className="dnd5e-name-input"
+                      value={character.name}
+                      onChange={(e) => update('name', e.target.value)}
+                      placeholder={profile.characterName}
+                      size={Math.max(6, (character.name || profile.characterName).length)}
+                      aria-label={t.fields.characterName}
+                      title={t.fields.characterName}
+                    />
+                  ) : (
+                    character.name || profile.characterName
+                  )}
                 </h1>
                 <span className="bag-v2-qty-badge bag-v2-qty-badge--amber">
                   NV. {character.level}
@@ -491,38 +521,78 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
                 </span>
               </div>
               <div className="dnd5e-Identity-pills">
-                <label className="dnd5e-inline-pill">
+                <label className="dnd5e-inline-pill is-locked" title={t.lockedClass}>
                   <span>CLASSE:</span>
-                  <input
-                    type="text"
-                    value={character.class}
-                    onChange={(e) => update('class', e.target.value)}
-                  />
+                  <input type="text" value={character.class} readOnly />
                 </label>
-                <label className="dnd5e-inline-pill">
-                  <span>SUBCLASSE:</span>
-                  <input
-                    type="text"
-                    value={character.subclass}
-                    onChange={(e) => update('subclass', e.target.value)}
-                  />
-                </label>
-                <label className="dnd5e-inline-pill">
-                  <span>RAÇA:</span>
-                  <input
-                    type="text"
+                <div
+                  className={`dnd5e-inline-pill ${canEditMechanics ? '' : 'is-locked'}`}
+                  title={canEditMechanics ? undefined : lockedTitle}
+                >
+                  <span>SUBCLASSE{canEditMechanics ? '' : ' 🔒'}:</span>
+                  {subclassPickers.map(({ cls, level, value }, index) => {
+                    const minLevel = SUBCLASS_MIN_LEVEL[cls]
+                    const tooLow = level < minLevel
+                    return (
+                      <span key={cls} className="dnd5e-pill-multi">
+                        {index > 0 && <span className="dnd5e-pill-sep">·</span>}
+                        <PillSelect
+                          value={value}
+                          ariaLabel={`Subclasse (${cls})`}
+                          disabled={!canEditMechanics || tooLow}
+                          title={tooLow ? t.subclassAtLevel(minLevel) : undefined}
+                          onChange={(next) => changeSubclass(cls, next)}
+                          options={[
+                            { value: '', label: '—' },
+                            ...SUBCLASS_OPTIONS[cls].map((o) => ({ value: o.id, label: o.label })),
+                          ]}
+                        />
+                      </span>
+                    )
+                  })}
+                </div>
+                <label
+                  className={`dnd5e-inline-pill ${canEditMechanics ? '' : 'is-locked'}`}
+                  title={canEditMechanics ? undefined : lockedTitle}
+                >
+                  <span>RAÇA{canEditMechanics ? '' : ' 🔒'}:</span>
+                  <PillTypeahead
                     value={character.race}
-                    onChange={(e) => update('race', e.target.value)}
+                    options={RACES}
+                    onChange={(v) => update('race', v)}
+                    readOnly={!canEditMechanics}
                     placeholder="—"
+                    ariaLabel="Raça"
                   />
                 </label>
-                <label className="dnd5e-inline-pill">
-                  <span>ANTECEDENTE:</span>
-                  <input
-                    type="text"
+                <label
+                  className={`dnd5e-inline-pill ${canEditMechanics ? '' : 'is-locked'}`}
+                  title={canEditMechanics ? undefined : lockedTitle}
+                >
+                  <span>ANTECEDENTE{canEditMechanics ? '' : ' 🔒'}:</span>
+                  <PillTypeahead
                     value={character.background}
-                    onChange={(e) => update('background', e.target.value)}
+                    options={BACKGROUNDS}
+                    onChange={(v) => update('background', v)}
+                    readOnly={!canEditMechanics}
                     placeholder="—"
+                    ariaLabel="Antecedente"
+                  />
+                </label>
+                <label
+                  className={`dnd5e-inline-pill ${canEditMechanics ? '' : 'is-locked'}`}
+                  title={canEditMechanics ? undefined : lockedTitle}
+                >
+                  <span>ALINHAMENTO{canEditMechanics ? '' : ' 🔒'}:</span>
+                  <PillSelect
+                    value={normalizeAlignment(character.alignment)}
+                    ariaLabel="Alinhamento"
+                    disabled={!canEditMechanics}
+                    onChange={(v) => update('alignment', v)}
+                    options={[
+                      { value: '', label: '—' },
+                      ...ALIGNMENTS.map((a) => ({ value: a, label: a })),
+                    ]}
                   />
                 </label>
               </div>
@@ -531,14 +601,6 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
 
           <div className="bag-header-actions">
             {cloudHint && <span className="text-plumber-color party-sync-status">{cloudHint}</span>}
-            <button
-              type="button"
-              onClick={() => triggerD20Roll('Teste de Sorte (d20)', profBonusNum)}
-              className="bag-icon-btn bag-icon-btn--amber"
-              title="Rolar d20"
-            >
-              <DiceD20Icon />
-            </button>
             {!isReadOnlyForGuest && (
               <button
                 type="button"
@@ -561,48 +623,6 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
           </div>
         </header>
 
-        {/* Interactive Pixel d20 Roll Toast */}
-        {diceRoll && (
-          <div
-            className={`sheet-d20-toast ${
-              !diceRoll.rolling && diceRoll.d20 === 20
-                ? 'is-nat20'
-                : !diceRoll.rolling && diceRoll.d20 === 1
-                  ? 'is-nat1'
-                  : ''
-            }`}
-            role="status"
-          >
-            <div className="sheet-d20-toast-main">
-              <DiceD20Icon className={diceRoll.rolling ? 'is-spinning' : ''} />
-              <span>
-                <strong>{diceRoll.label}:</strong>{' '}
-                {diceRoll.rolling
-                  ? 'Rolando d20...'
-                  : `d20 (${diceRoll.d20}) ${diceRoll.bonus >= 0 ? `+ ${diceRoll.bonus}` : `- ${Math.abs(diceRoll.bonus)}`} = ${diceRoll.total}`}
-              </span>
-              {!diceRoll.rolling && diceRoll.d20 === 20 && (
-                <span className="sheet-crit-badge">★ CRÍTICO NATURAL 20! ★</span>
-              )}
-              {!diceRoll.rolling && diceRoll.d20 === 1 && (
-                <span className="sheet-fumble-badge">💀 FALHA CRÍTICA 1! 💀</span>
-              )}
-            </div>
-            {!diceRoll.rolling && diceRoll.d20 === 1 && (
-              <div className="sheet-fumble-skeleton">
-                <DancingSkeleton />
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={() => setDiceRoll(null)}
-              className="bag-icon-btn bag-icon-btn--sm"
-            >
-              ×
-            </button>
-          </div>
-        )}
-
         <fieldset disabled={isReadOnlyForGuest} className="sheet-fieldset-reset sheet-bento-fieldset">
           <div className="sheet-bento-grid-a sheet-bento-grid-c">
             {/* ==============================================================
@@ -617,46 +637,97 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
               <DiscreteScrollBox variant="boi">
                 <div className="sheet-v2-stack sheet-v2-stack--fill">
                   <div className="dnd5e-grouped-abilities-list">
-                    {ABILITY_META.map(({ key, short, full, skills }) => {
+                    {ABILITY_GROUPS.map(({ key, short, full, skills }) => {
                       const mod = calcModifierNum(character.abilities[key])
+                      const save = computeSaveBonus(
+                        character,
+                        profile.characterClass,
+                        mainSubclassId,
+                        key,
+                        short,
+                      )
                       return (
                         <div key={key} className="dnd5e-grouped-ability-card">
                           <div className="dnd5e-grouped-left">
-                            <span className="dnd5e-stat-name">{short}</span>
-                            <button
-                              type="button"
-                              onClick={() => triggerD20Roll(`Teste de ${full}`, mod)}
-                              className="dnd5e-stat-big-mod"
-                            >
-                              {formatMod(mod)}
-                            </button>
+                            <span className="dnd5e-stat-name" title={full}>
+                              {short}
+                            </span>
+                            <span className="dnd5e-stat-big-mod">{formatSigned(mod)}</span>
                             <input
                               type="number"
                               value={character.abilities[key]}
                               onChange={(e) => updateAbility(key, e.target.value)}
                               className="dnd5e-stat-oval-score"
+                              aria-label={`Valor de ${full}`}
                             />
                           </div>
                           <div className="dnd5e-grouped-skills">
                             <button
                               type="button"
-                              onClick={() => triggerD20Roll(`Salvaguarda de ${full}`, mod)}
-                              className="dnd5e-skill-chip is-save"
+                              onClick={() =>
+                                setCharacter((prev) =>
+                                  toggleSaveProficiency(
+                                    prev,
+                                    profile.characterClass,
+                                    mainSubclassId,
+                                    key,
+                                  ),
+                                )
+                              }
+                              className={`dnd5e-skill-chip is-save${save.proficient ? ' is-proficient' : ''}`}
+                              title={`Salvaguarda de ${full}: ${save.tooltip}`}
+                              aria-pressed={save.proficient}
                             >
-                              <span>★ Salvaguarda</span>
-                              <strong>{formatMod(mod)}</strong>
+                              <span>{save.proficient ? '●' : '○'} Salvaguarda</span>
+                              <strong>{formatSigned(save.total)}</strong>
                             </button>
-                            {skills.map((skill) => (
-                              <button
-                                key={skill}
-                                type="button"
-                                onClick={() => triggerD20Roll(skill, mod)}
-                                className="dnd5e-skill-chip"
-                              >
-                                <span>{skill}</span>
-                                <strong>{formatMod(mod)}</strong>
-                              </button>
-                            ))}
+                            {skills.map((skill) => {
+                              const info = computeSkillBonus(
+                                character,
+                                profile.characterClass,
+                                mainSubclassId,
+                                skill.id,
+                              )
+                              const marker =
+                                info.level === 2
+                                  ? '★'
+                                  : info.level === 1
+                                    ? '●'
+                                    : info.passiveBonus > 0
+                                      ? '◐'
+                                      : '○'
+                              const stateClass =
+                                info.level === 2
+                                  ? ' is-expertise'
+                                  : info.level === 1
+                                    ? ' is-proficient'
+                                    : info.passiveBonus > 0
+                                      ? ' is-half-prof'
+                                      : ''
+                              return (
+                                <button
+                                  key={skill.id}
+                                  type="button"
+                                  onClick={() =>
+                                    setCharacter((prev) =>
+                                      cycleSkillProficiency(
+                                        prev,
+                                        profile.characterClass,
+                                        mainSubclassId,
+                                        skill.id,
+                                      ),
+                                    )
+                                  }
+                                  className={`dnd5e-skill-chip${stateClass}`}
+                                  title={info.tooltip}
+                                >
+                                  <span>
+                                    {marker} {skill.label}
+                                  </span>
+                                  <strong>{formatSigned(info.total)}</strong>
+                                </button>
+                              )
+                            })}
                           </div>
                         </div>
                       )
@@ -784,19 +855,6 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
                                   {[attack.damage, attack.damageType, attack.notes].filter(Boolean).join(' · ')}
                                 </span>
                               </div>
-                            </button>
-                            <button
-                              type="button"
-                              className="bag-icon-btn bag-icon-btn--sm"
-                              onClick={() =>
-                                triggerD20Roll(
-                                  attack.name || 'Ataque',
-                                  Number.parseInt(attack.bonus.replace(/\D/g, ''), 10) || 0,
-                                )
-                              }
-                              title="Rolar Ataque d20"
-                            >
-                              🎲
                             </button>
                             <button
                               type="button"

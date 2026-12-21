@@ -1,5 +1,6 @@
 ﻿import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { authRole, getRedis, redisConfigured } from './_auth.js'
+import { applyEditPermissions } from './_permissions.js'
 
 const INDEX_KEY = 'dnd:character-index'
 const PROFILE_IDS = new Set([
@@ -95,8 +96,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (role === 'guest' && !GUEST_PROFILE_IDS.has(key)) {
         return res.status(403).json({ error: 'Guests can only edit guest profiles' })
       }
+      const existing = await redis.get<StoredCharacter>(storageKey(key))
       const saved: StoredCharacter = {
-        ...character,
+        ...applyEditPermissions(existing, character, role),
         updatedAt: new Date().toISOString(),
       }
 

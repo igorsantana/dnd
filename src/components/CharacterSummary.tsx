@@ -18,6 +18,7 @@ import {
 import type { ClassFeatureDef } from '../data/class-features'
 import { proficiencyBonusForLevel } from '../data/spell-slots'
 import { isWarlockSpell } from '../lib/spells'
+import { effectiveSubclassId } from '../data/subclasses'
 import { pt } from '../i18n/pt'
 import { PixelScrollList, SectionTitle } from './ui'
 import type { SnesColor } from '../lib/snes'
@@ -79,7 +80,10 @@ function resolveProfileClass(character: Character): {
         entry.playerName.toLowerCase() === character.playerName.trim().toLowerCase(),
     )
   if (profile) {
-    return { characterClass: profile.characterClass, subclassId: profile.subclassId }
+    return {
+      characterClass: profile.characterClass,
+      subclassId: effectiveSubclassId(character, profile, profile.characterClass),
+    }
   }
   return {}
 }
@@ -94,15 +98,17 @@ function classFeatureRows(
   const t = pt.classes
   const rows: { label: string; value: string }[] = []
   const choices = features.choices ?? {}
+  const ov = (id: string, computed: string) => features.statOverrides?.[id]?.trim() || computed
 
   if (
     characterClass === 'fighter' ||
     characterClass === 'ranger' ||
-    characterClass === 'monk'
+    characterClass === 'monk' ||
+    (characterClass === 'bard' && subclassId === 'valor')
   ) {
     rows.push({
       label: t.attacksPerTurn,
-      value: String(getAttacksPerTurn(characterClass, level)),
+      value: ov('attacksPerTurn', String(getAttacksPerTurn(characterClass, level, subclassId))),
     })
   }
 
@@ -144,7 +150,7 @@ function classFeatureRows(
       const uses = bardicInspirationUses(charisma)
       rows.push({
         label: featureLabel(feature),
-        value: `${uses}× ${die}`,
+        value: ov(feature.id, `${uses}× ${die}`),
       })
       continue
     }
@@ -152,7 +158,7 @@ function classFeatureRows(
     if (feature.id === 'songOfRest') {
       rows.push({
         label: featureLabel(feature),
-        value: songOfRestDie(level),
+        value: ov(feature.id, songOfRestDie(level)),
       })
       continue
     }
@@ -163,7 +169,7 @@ function classFeatureRows(
       )
       rows.push({
         label: featureLabel(feature),
-        value: `+${halfProf}`,
+        value: ov(feature.id, `+${halfProf}`),
       })
       continue
     }
@@ -171,7 +177,7 @@ function classFeatureRows(
     if (feature.id === 'sneakAttack') {
       rows.push({
         label: featureLabel(feature),
-        value: sneakAttackDice(level),
+        value: ov(feature.id, sneakAttackDice(level)),
       })
       continue
     }
@@ -179,7 +185,7 @@ function classFeatureRows(
     if (feature.id === 'martialArts') {
       rows.push({
         label: featureLabel(feature),
-        value: martialArtsDie(level),
+        value: ov(feature.id, martialArtsDie(level)),
       })
       continue
     }
@@ -187,7 +193,7 @@ function classFeatureRows(
     if (feature.id === 'kiPoints') {
       rows.push({
         label: featureLabel(feature),
-        value: `${monkKiPoints(level)} pts`,
+        value: ov(feature.id, `${monkKiPoints(level)} pts`),
       })
       continue
     }
@@ -195,7 +201,7 @@ function classFeatureRows(
     if (feature.id === 'unarmoredMovement') {
       rows.push({
         label: featureLabel(feature),
-        value: monkUnarmoredMovementBonus(level),
+        value: ov(feature.id, monkUnarmoredMovementBonus(level)),
       })
       continue
     }
@@ -203,7 +209,7 @@ function classFeatureRows(
     if (feature.id === 'wholenessOfBody') {
       rows.push({
         label: featureLabel(feature),
-        value: `${parseLevel(level) * 3} PV`,
+        value: ov(feature.id, `${parseLevel(level) * 3} PV`),
       })
       continue
     }
@@ -212,10 +218,10 @@ function classFeatureRows(
       const value = features[feature.valueKey]
       if (typeof value === 'boolean') {
         if (value) rows.push({ label: featureLabel(feature), value: 'Sim' })
-      } else if (hasText(value)) {
+      } else if (typeof value === 'string' && hasText(value)) {
         rows.push({
           label: featureLabel(feature),
-          value: [value!, featureDetail(feature)].filter(Boolean).join(' · '),
+          value: [value, featureDetail(feature)].filter(Boolean).join(' · '),
         })
       }
       continue

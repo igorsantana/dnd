@@ -1,5 +1,10 @@
 import type { CharacterClass, SubclassId } from '../data/profiles'
 import { CLASS_FEATURE_CATALOG } from '../data/class-features'
+import {
+  effectiveSubclassId,
+  subclassDisplayLabel,
+  type SubclassSelections,
+} from '../data/subclasses'
 import { getSpellById } from '../lib/spells'
 import { normalizeFeatureChoices, normalizeFightingStyleId } from '../lib/class-features'
 
@@ -41,6 +46,8 @@ export interface Currency {
   gold: string
   platinum: string
 }
+
+export type SkillProficiencyLevel = 0 | 1 | 2
 
 export interface AbilityScores {
   strength: string
@@ -90,6 +97,8 @@ export interface ClassFeatures {
   warlockNotes?: string
   /** Multi-select feature choices keyed by feature choiceKey */
   choices?: Record<string, string[]>
+  /** Manual overrides for auto-calculated stat boxes (keyed by feature id). Empty/missing = use computed value. */
+  statOverrides?: Record<string, string>
 }
 
 /** Per-class levels for multiclass characters. Character.level is total level. */
@@ -116,6 +125,10 @@ export interface Character {
   level: string
   alignment: string
   abilities: AbilityScores
+  /** Saving throw proficiencies; omitted keys fall back to 5e class/subclass defaults. */
+  savingThrows?: Partial<Record<keyof AbilityScores, boolean>>
+  /** Skill proficiency tier: 0 = none, 1 = proficient (+PB), 2 = expertise (+2×PB). */
+  skillProficiencies?: Record<string, SkillProficiencyLevel>
   hpMax: string
   hpCurrent: string
   armorClass: string
@@ -134,6 +147,10 @@ export interface Character {
   classFeatures: ClassFeatures
   /** When set, feature resolution uses these instead of total character.level */
   classLevels?: ClassLevels
+  /** Player-picked subclass per class (multiclass-safe). Missing class = profile default; '' = none. */
+  subclassIds?: SubclassSelections
+  /** Set by the DM: lets a player change subclass, race, background and alignment. */
+  mechanicsUnlocked?: boolean
   /** Cloud-backed notice shown when the profile is opened (7 days) */
   levelUpNotice?: LevelUpNoticePayload | null
 }
@@ -583,6 +600,16 @@ export function mergeCharacterDefaults(
       character.playerName?.trim().toLowerCase() === 'antunes')
   const attacks = (character.attacks ?? []).filter((attack) => !isLegacySpellAttackEntry(attack))
   const existingChoices = { ...(character.classFeatures?.choices ?? {}) }
+  const profileLike = {
+    id: character.profileId ?? '',
+    characterClass,
+    subclassId,
+    subclassLabel: subclassLabel ?? '',
+  }
+  const activeSubclassId = effectiveSubclassId(character, profileLike, characterClass)
+  const warlockLevel =
+    character.classLevels?.warlock ?? (character.profileId === 'antunes' ? 1 : 0)
+  const resolvedSubclassLabel = subclassDisplayLabel(character, profileLike, warlockLevel)
 
   // Sync legacy fightingStyle scalar into choices if present
   const rawFightingStyle =
@@ -594,7 +621,7 @@ export function mergeCharacterDefaults(
 
   const normalizedChoices = normalizeFeatureChoices(
     characterClass,
-    subclassId,
+    activeSubclassId,
     character.level || '5',
     existingChoices,
     {
@@ -632,8 +659,11 @@ export function mergeCharacterDefaults(
     ...createEmptyCharacter(),
     ...character,
     class: classLabel?.trim() || character.class?.trim() || '',
-    // Prefer profile subclass label so mangled cloud/free-text never sticks
-    subclass: subclassLabel?.trim() || character.subclass?.trim() || '',
+    // Derived from profile/subclassIds so mangled cloud/free-text never sticks
+    subclass:
+      Object.keys(character.subclassIds ?? {}).length > 0
+        ? resolvedSubclassLabel
+        : resolvedSubclassLabel.trim() || character.subclass?.trim() || '',
     classLevels: character.classLevels,
     levelUpNotice: character.levelUpNotice ?? null,
     background: repairCorruptedText(character.background),

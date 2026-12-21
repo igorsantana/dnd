@@ -1,5 +1,5 @@
 import type { Character } from '../types/character'
-import { getAdminPassword, getPlayerPassword } from './auth'
+import { getAdminPassword, getSessionPassword } from './auth'
 
 const API_URL = '/api/characters'
 
@@ -69,7 +69,7 @@ export async function pushCharacterToCloud(character: Character): Promise<Charac
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${getPlayerPassword()}`,
+        Authorization: `Bearer ${getSessionPassword()}`,
       },
       body: JSON.stringify(character),
     })
@@ -88,7 +88,7 @@ export async function fetchCharacterFromCloud(profileId: string): Promise<{
   try {
     const response = await fetch(`${API_URL}?profileId=${encodeURIComponent(profileId)}`, {
       headers: {
-        Authorization: `Bearer ${getPlayerPassword()}`,
+        Authorization: `Bearer ${getSessionPassword()}`,
       },
     })
     if (response.status === 503) {
@@ -117,7 +117,7 @@ export async function fetchCharactersFromCloud(): Promise<{
   try {
     const response = await fetch(API_URL, {
       headers: {
-        Authorization: `Bearer ${getPlayerPassword()}`,
+        Authorization: `Bearer ${getSessionPassword()}`,
       },
     })
     if (response.status === 503) {

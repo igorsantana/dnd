@@ -115,6 +115,100 @@ export const ROGUE_EXPERTISE_SKILLS: FeatureOption[] = [
   { id: 'thievesTools', label: 'Ferramentas de Ladrão' },
 ]
 
+export const HUNTERS_PREY: FeatureOption[] = [
+  { id: 'colossusSlayer', label: 'Matador de Colossos' },
+  { id: 'giantKiller', label: 'Matador de Gigantes' },
+  { id: 'hordeBreaker', label: 'Destruidor de Hordas' },
+]
+
+export const DEFENSIVE_TACTICS: FeatureOption[] = [
+  { id: 'escapeTheHorde', label: 'Fuga da Horda' },
+  { id: 'multiattackDefense', label: 'Defesa contra Multiataques' },
+  { id: 'steelWill', label: 'Vontade de Aço' },
+]
+
+function info(
+  id: string,
+  characterClass: ClassFeatureDef['characterClass'],
+  subclassId: SubclassId,
+  minLevel: number,
+): ClassFeatureDef {
+  return {
+    id,
+    characterClass,
+    subclassId,
+    minLevel,
+    kind: 'info',
+    labelKey: id,
+    detailKey: `${id}Detail`,
+  }
+}
+
+/** PHB/XGE subclasses added for subclass switching (features through level 7). */
+const EXTRA_SUBCLASS_FEATURES: ClassFeatureDef[] = [
+  info('evocationSavant', 'wizard', 'evocation', 2),
+  info('sculptSpells', 'wizard', 'evocation', 2),
+  info('potentCantrip', 'wizard', 'evocation', 6),
+  info('divinationSavant', 'wizard', 'divination', 2),
+  info('portent', 'wizard', 'divination', 2),
+  info('expertDivination', 'wizard', 'divination', 6),
+
+  info('loreBonusProficiencies', 'bard', 'lore', 3),
+  info('cuttingWords', 'bard', 'lore', 3),
+  info('additionalMagicalSecrets', 'bard', 'lore', 6),
+  info('valorBonusProficiencies', 'bard', 'valor', 3),
+  info('combatInspiration', 'bard', 'valor', 3),
+  info('valorExtraAttack', 'bard', 'valor', 6),
+
+  {
+    id: 'huntersPrey',
+    characterClass: 'ranger',
+    subclassId: 'hunter',
+    minLevel: 3,
+    kind: 'choice',
+    labelKey: 'huntersPrey',
+    detailKey: 'huntersPreyDetail',
+    choiceKey: 'huntersPrey',
+    maxChoices: 1,
+    options: HUNTERS_PREY,
+  },
+  {
+    id: 'defensiveTactics',
+    characterClass: 'ranger',
+    subclassId: 'hunter',
+    minLevel: 7,
+    kind: 'choice',
+    labelKey: 'defensiveTactics',
+    detailKey: 'defensiveTacticsDetail',
+    choiceKey: 'defensiveTactics',
+    maxChoices: 1,
+    options: DEFENSIVE_TACTICS,
+  },
+  info('rangersCompanion', 'ranger', 'beastMaster', 3),
+  info('exceptionalTraining', 'ranger', 'beastMaster', 7),
+
+  info('improvedCritical', 'fighter', 'champion', 3),
+  info('remarkableAthlete', 'fighter', 'champion', 7),
+
+  info('fastHands', 'rogue', 'thief', 3),
+  info('secondStoryWork', 'rogue', 'thief', 3),
+  info('assassinBonusProficiencies', 'rogue', 'assassin', 3),
+  info('assassinate', 'rogue', 'assassin', 3),
+  info('fancyFootwork', 'rogue', 'swashbuckler', 3),
+  info('rakishAudacity', 'rogue', 'swashbuckler', 3),
+
+  info('shadowArts', 'monk', 'shadow', 3),
+  info('shadowStep', 'monk', 'shadow', 6),
+
+  info('archfeyExpandedSpells', 'warlock', 'archfey', 1),
+  info('feyPresence', 'warlock', 'archfey', 1),
+  info('mistyEscape', 'warlock', 'archfey', 6),
+  info('fiendExpandedSpells', 'warlock', 'fiend', 1),
+  info('darkOnesBlessing', 'warlock', 'fiend', 1),
+  info('darkOnesOwnLuck', 'warlock', 'fiend', 6),
+  info('elementalGift', 'warlock', 'genie', 6),
+]
+
 /** Catalog of features. Hidden entries exist for completeness but are filtered out. */
 export const CLASS_FEATURE_CATALOG: ClassFeatureDef[] = [
   // --- Bard ---
@@ -811,4 +905,5 @@ export const CLASS_FEATURE_CATALOG: ClassFeatureDef[] = [
     labelKey: 'tipsySway',
     detailKey: 'tipsySwayDetail',
   },
+  ...EXTRA_SUBCLASS_FEATURES,
 ]

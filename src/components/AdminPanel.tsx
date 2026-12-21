@@ -3,8 +3,10 @@ import type { Character } from '../types/character'
 import { mergeCharacterDefaults } from '../types/character'
 import { downloadJson, loadAllCharacters, saveCharacter } from '../lib/storage'
 import {
+  fetchCharacterFromCloud,
   fetchCharactersFromCloud,
   mergeCharacterLists,
+  pickNewerCharacter,
   pushCharacterToCloud,
 } from '../lib/remote-storage'
 import { clearSession } from '../lib/auth'
@@ -19,6 +21,7 @@ import {
 import type { MagicItemCatalogEntry } from '../data/magic-item-catalog'
 import { pt } from '../i18n/pt'
 import { getProfileById, PLAYER_PROFILES } from '../data/profiles'
+import { effectiveSubclassId } from '../data/subclasses'
 import {
   BackArrowIcon,
   CheckIcon,
@@ -178,7 +181,7 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
             entry.playerName.toLowerCase() === character.playerName.trim().toLowerCase(),
         )
       const characterClass = profile?.characterClass ?? 'fighter'
-      const subclassId = profile?.subclassId
+      const subclassId = effectiveSubclassId(character, profile, characterClass)
       return buildLevelUpPreview(character, characterClass, subclassId)
     })
 
@@ -283,6 +286,38 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
     )
     setGrantingId(null)
   }
+
+  async function handleToggleMechanics() {
+    if (!selected) return
+    setGrantMessage(null)
+    const unlocked = !selected.mechanicsUnlocked
+    const fresh = selected.profileId
+      ? (await fetchCharacterFromCloud(selected.profileId)).character
+      : null
+    const base = pickNewerCharacter(selected, fresh ?? undefined) ?? selected
+    const savedLocal = saveCharacter({ ...base, mechanicsUnlocked: unlocked })
+    const savedCloud = await pushCharacterToCloud(savedLocal)
+    const finalCharacter = normalizeCharacter(savedCloud ?? savedLocal)
+
+    setCharacters((prev) =>
+      prev.map((character) =>
+        character.id === finalCharacter.id || character.profileId === finalCharacter.profileId
+          ? finalCharacter
+          : character,
+      ),
+    )
+    setSelected(finalCharacter)
+    setGrantMessage(
+      !savedCloud
+        ? t.grantItemError
+        : unlocked
+          ? t.mechanicsUnlockedDone(finalCharacter.name)
+          : t.mechanicsLockedDone(finalCharacter.name),
+    )
+  }
+
+  const selectedProfile = selected?.profileId ? getProfileById(selected.profileId) : undefined
+  const canToggleMechanics = Boolean(selectedProfile && !selectedProfile.guestOnly)
 
   return (
     <div className="app-shell party-page bag-page bag-page--B admin-page-v2 admin-page--C">
@@ -397,7 +432,10 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
                 className={`admin-c-char-pill ${isSel ? 'is-active' : ''}`}
               >
                 {prof && <img src={prof.image} alt="" className="bag-owner-avatar" />}
-                <span>{character.name}</span>
+                <span>
+                  {character.name}
+                  {character.mechanicsUnlocked ? ' 🔓' : ''}
+                </span>
                 <span className="bag-v2-qty-badge bag-v2-qty-badge--amber">Nv.{character.level}</span>
               </button>
             )
@@ -410,6 +448,19 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
               <h2 className="text-ocean-color bag-b-col-title">
                 📋 FICHA DO PERSONAGEM: {selected?.name ?? '—'}
               </h2>
+              {canToggleMechanics && (
+                <button
+                  type="button"
+                  onClick={() => void handleToggleMechanics()}
+                  className={`bag-icon-btn bag-icon-btn--sm ${
+                    selected?.mechanicsUnlocked ? 'bag-icon-btn--success' : 'bag-icon-btn--amber'
+                  }`}
+                  title={selected?.mechanicsUnlocked ? t.lockMechanics : t.unlockMechanics}
+                  aria-pressed={Boolean(selected?.mechanicsUnlocked)}
+                >
+                  {selected?.mechanicsUnlocked ? '🔓' : '🔒'}
+                </button>
+              )}
             </div>
             <DiscreteScrollBox variant="common">
               {selected ? (

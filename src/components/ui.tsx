@@ -530,22 +530,211 @@ export function EditableValue({
   )
 }
 
-/** Read-only stat box matching EditableValue / spellcasting fields. */
+/** Compact select living inside a header `.dnd5e-inline-pill`. */
+export function PillSelect({
+  value,
+  options,
+  onChange,
+  disabled = false,
+  title,
+  ariaLabel,
+}: {
+  value: string
+  options: { value: string; label: string }[]
+  onChange: (value: string) => void
+  disabled?: boolean
+  title?: string
+  ariaLabel?: string
+}) {
+  const known = options.some((o) => o.value === value)
+  return (
+    <select
+      className="dnd5e-pill-select"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      disabled={disabled}
+      title={title}
+      aria-label={ariaLabel}
+    >
+      {!known && <option value={value}>{value || '—'}</option>}
+      {options.map((o) => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  )
+}
+
+/** Free-text pill input with an inline suggestion list (no modal). */
+export function PillTypeahead({
+  value,
+  options,
+  onChange,
+  placeholder,
+  readOnly = false,
+  title,
+  ariaLabel,
+}: {
+  value: string
+  options: string[]
+  onChange: (value: string) => void
+  placeholder?: string
+  readOnly?: boolean
+  title?: string
+  ariaLabel?: string
+}) {
+  const [open, setOpen] = useState(false)
+  const [active, setActive] = useState(0)
+  const query = value.trim().toLowerCase()
+  const matches = (
+    query
+      ? options.filter((o) => o.toLowerCase().includes(query) && o.toLowerCase() !== query)
+      : options
+  ).slice(0, 8)
+  const showList = open && !readOnly && matches.length > 0
+
+  function pick(option: string) {
+    onChange(option)
+    setOpen(false)
+  }
+
+  return (
+    <span className="pill-typeahead">
+      <input
+        type="text"
+        value={value}
+        placeholder={placeholder}
+        readOnly={readOnly}
+        title={title}
+        aria-label={ariaLabel}
+        aria-autocomplete="list"
+        aria-expanded={showList}
+        onChange={(e) => {
+          onChange(e.target.value)
+          setOpen(true)
+          setActive(0)
+        }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        onKeyDown={(e) => {
+          if (!showList) return
+          if (e.key === 'ArrowDown') {
+            e.preventDefault()
+            setActive((i) => (i + 1) % matches.length)
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault()
+            setActive((i) => (i - 1 + matches.length) % matches.length)
+          } else if (e.key === 'Enter') {
+            e.preventDefault()
+            pick(matches[active] ?? value)
+          } else if (e.key === 'Escape') {
+            setOpen(false)
+          }
+        }}
+      />
+      {showList && (
+        <ul className="pill-typeahead-list" role="listbox">
+          {matches.map((option, i) => (
+            <li
+              key={option}
+              role="option"
+              aria-selected={i === active}
+              className={i === active ? 'is-active' : ''}
+              onMouseDown={(e) => {
+                e.preventDefault()
+                pick(option)
+              }}
+              onMouseEnter={() => setActive(i)}
+            >
+              {option}
+            </li>
+          ))}
+        </ul>
+      )}
+    </span>
+  )
+}
+
+/**
+ * Stat box matching EditableValue / spellcasting fields.
+ * When `onOverride` is given the value is edited in place (click → input, Enter/blur saves,
+ * Esc cancels). Typing nothing or the computed value clears the override.
+ */
 export function StatDisplay({
   label,
   value,
   detail,
   className,
+  computed,
+  overridden = false,
+  onOverride,
 }: {
   label: string
   value: string
   detail?: string
   className?: string
+  /** Auto-calculated value, used to detect "back to default". */
+  computed?: string
+  overridden?: boolean
+  onOverride?: (next: string | null) => void
 }) {
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState(value)
+  const cancelledRef = useRef(false)
+  const id = useId()
+  const editable = Boolean(onOverride)
+
+  function commit() {
+    setEditing(false)
+    if (cancelledRef.current) {
+      cancelledRef.current = false
+      return
+    }
+    const next = draft.trim()
+    if (next === value.trim()) return
+    onOverride?.(!next || next === computed?.trim() ? null : next)
+  }
+
   return (
     <div className={`stat-display ${className ?? ''}`}>
-      <span className="sheet-label">{label}</span>
-      <span className="editable-value-text">{value.trim() || '—'}</span>
+      <label className="sheet-label" htmlFor={editable ? id : undefined}>
+        {label}
+      </label>
+      {editing ? (
+        <input
+          id={id}
+          className="editable-value-text stat-display-input"
+          value={draft}
+          autoFocus
+          placeholder={computed}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          onFocus={(e) => e.currentTarget.select()}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.currentTarget.blur()
+            if (e.key === 'Escape') {
+              cancelledRef.current = true
+              e.currentTarget.blur()
+            }
+          }}
+        />
+      ) : editable ? (
+        <button
+          id={id}
+          type="button"
+          className={`editable-value-text stat-display-button${overridden ? ' is-overridden' : ''}`}
+          title={overridden ? `Editado (auto: ${computed ?? '—'}) — limpe para voltar` : 'Clique para editar'}
+          onClick={() => {
+            setDraft(value)
+            setEditing(true)
+          }}
+        >
+          {value.trim() || '—'}
+        </button>
+      ) : (
+        <span className="editable-value-text">{value.trim() || '—'}</span>
+      )}
       {detail && <p className="text-galaxy-color feature-detail">{detail}</p>}
     </div>
   )

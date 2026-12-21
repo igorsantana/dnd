@@ -51,8 +51,13 @@ export function songOfRestDie(level: string | number): string {
 }
 
 /** Attacks per Attack action for martial classes (Extra Attack at 5). */
-export function getAttacksPerTurn(characterClass: CharacterClass, level: string | number): number {
+export function getAttacksPerTurn(
+  characterClass: CharacterClass,
+  level: string | number,
+  subclassId?: SubclassId,
+): number {
   const lvl = parseLevel(level)
+  if (characterClass === 'bard' && subclassId === 'valor') return lvl >= 6 ? 2 : 1
   if (characterClass === 'fighter' || characterClass === 'ranger' || characterClass === 'monk') {
     if (lvl >= 20 && characterClass === 'fighter') return 4
     if (lvl >= 11 && characterClass === 'fighter') return 3
@@ -109,15 +114,11 @@ export function resolveFeatures(
   })
 }
 
-export function resolveWarlockFeatures(level: string | number): ClassFeatureDef[] {
-  const lvl = parseLevel(level)
-  return CLASS_FEATURE_CATALOG.filter((feature) => {
-    if (feature.hide) return false
-    if (feature.characterClass !== 'warlock') return false
-    if (feature.minLevel > lvl) return false
-    if (feature.subclassId && feature.subclassId !== 'genie') return false
-    return true
-  })
+export function resolveWarlockFeatures(
+  level: string | number,
+  subclassId: SubclassId | undefined = 'genie',
+): ClassFeatureDef[] {
+  return resolveFeatures('warlock', subclassId, level)
 }
 
 export function optionLabel(options: FeatureOption[] | undefined, id: string): string {
@@ -229,6 +230,15 @@ export function normalizeFeatureChoices(
   }
 
   const next: Record<string, string[]> = {}
+
+  // Keep picks of this class's currently inactive features (other subclass / higher level)
+  // so switching subclass back and forth doesn't wipe them.
+  const activeKeys = new Set(features.map((feature) => feature.choiceKey!))
+  for (const feature of CLASS_FEATURE_CATALOG) {
+    const key = feature.choiceKey
+    if (feature.characterClass !== characterClass || !key || activeKeys.has(key)) continue
+    if (seeded[key]?.length) next[key] = seeded[key]!
+  }
 
   for (const feature of features) {
     const key = feature.choiceKey!

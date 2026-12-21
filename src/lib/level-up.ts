@@ -88,8 +88,8 @@ export function buildLevelUpPreview(
     additions.push(pt.levelUp.proficiencyUpdated(newProf))
   }
 
-  const oldAttacks = getAttacksPerTurn(characterClass, fromLevel)
-  const newAttacks = getAttacksPerTurn(characterClass, toLevel)
+  const oldAttacks = getAttacksPerTurn(characterClass, fromLevel, subclassId)
+  const newAttacks = getAttacksPerTurn(characterClass, toLevel, subclassId)
   if (oldAttacks !== newAttacks) {
     additions.push(pt.levelUp.attacksUpdated(newAttacks))
   }

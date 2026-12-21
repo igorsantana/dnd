@@ -28,6 +28,14 @@ export function getAdminPassword(): string {
   return ADMIN_PASSWORD
 }
 
+/** Password for the logged-in role, so the API can apply per-role edit rules. */
+export function getSessionPassword(): string {
+  const role = getSessionRole()
+  if (role === 'admin') return ADMIN_PASSWORD
+  if (role === 'guest') return GUEST_PASSWORD
+  return PLAYER_PASSWORD
+}
+
 export function authenticate(password: string): AuthRole | null {
   const value = password.trim()
   if (value === ADMIN_PASSWORD || value === LEGACY_ADMIN_PASSWORD) return 'admin'

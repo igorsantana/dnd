@@ -6945,3 +6945,189 @@
 
 
 
+
+/* ==========================================================================
+   Editable sheet fields: header pickers, guest name, inline stat overrides
+   ========================================================================== */
+.dnd5e-header-banner {
+  position: relative;
+  z-index: 30;
+}
+
+.dnd5e-inline-pill.is-locked {
+  opacity: 0.78;
+}
+
+.dnd5e-inline-pill.is-locked input,
+.dnd5e-inline-pill.is-locked select {
+  cursor: not-allowed;
+}
+
+.dnd5e-inline-pill.is-locked input:focus {
+  color: #f8fafc;
+}
+
+.dnd5e-pill-multi {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.dnd5e-pill-sep {
+  color: #64748b;
+}
+
+.dnd5e-pill-select {
+  max-width: 15rem;
+  field-sizing: content;
+  padding: 0 0.1rem;
+  background: transparent;
+  border: none;
+  color: #f8fafc;
+  font-family: inherit;
+  font-size: 8px;
+  outline: none;
+  cursor: pointer;
+}
+
+.dnd5e-pill-select:focus {
+  color: #fde047;
+}
+
+.dnd5e-pill-select:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+  appearance: none;
+}
+
+.dnd5e-pill-select option {
+  background: #0b101c;
+  color: #f8fafc;
+}
+
+.pill-typeahead {
+  position: relative;
+  display: inline-flex;
+}
+
+.pill-typeahead-list {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: -0.5rem;
+  z-index: 60;
+  min-width: 11rem;
+  max-height: 12rem;
+  margin: 0;
+  padding: 0.2rem 0;
+  overflow-y: auto;
+  list-style: none;
+  background: rgba(8, 12, 22, 0.98);
+  border: 2px solid #334155;
+  box-shadow: 3px 3px 0 #000;
+}
+
+.pill-typeahead-list li {
+  padding: 0.3rem 0.55rem;
+  color: #cbd5e1;
+  font-size: 8px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pill-typeahead-list li.is-active {
+  background: #1e293b;
+  color: #fde047;
+}
+
+.dnd5e-name-input {
+  max-width: 22rem;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-bottom: 1px dashed transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-shadow: inherit;
+  outline: none;
+  field-sizing: content;
+}
+
+.dnd5e-name-input:hover,
+.dnd5e-name-input:focus {
+  border-bottom-color: currentColor;
+}
+
+.stat-display-button,
+.stat-display-input {
+  box-sizing: border-box;
+  text-align: left;
+  font: inherit;
+}
+
+.stat-display-button {
+  cursor: pointer;
+}
+
+.stat-display-button:hover,
+.stat-display-input:focus {
+  border-color: #5a7d9a !important;
+  outline: none;
+}
+
+.stat-display-button.is-overridden {
+  border-color: #b45309 !important;
+}
+
+span.dnd5e-stat-big-mod,
+span.dnd5e-stat-big-mod:hover {
+  display: block;
+  box-sizing: border-box;
+  cursor: default;
+  background: rgba(30, 41, 59, 0.9);
+}
+
+.sheet-page--C .dnd5e-grouped-skills > .dnd5e-skill-chip:only-child {
+  grid-column: span 2;
+}
+
+.dnd5e-skill-chip.is-save {
+  border-color: #3b4863;
+  background: rgba(20, 27, 45, 0.85);
+  color: #cbd5e1;
+}
+
+.dnd5e-skill-chip.is-save.is-proficient {
+  border-color: #ca8a04;
+  background: rgba(45, 33, 12, 0.9);
+  color: #fef08a;
+}
+
+.dnd5e-skill-chip.is-half-prof {
+  border-color: #3b5978;
+  color: #dbeafe;
+}
+
+.dnd5e-skill-chip.is-proficient:not(.is-save) {
+  border-color: #10b981;
+  background: rgba(6, 38, 34, 0.78);
+  color: #ecfdf5;
+}
+
+.dnd5e-skill-chip.is-proficient:not(.is-save) strong {
+  color: #6ee7b7;
+}
+
+.dnd5e-skill-chip.is-expertise {
+  border-color: #f59e0b;
+  background: rgba(45, 29, 10, 0.88);
+  color: #fef3c7;
+}
+
+.dnd5e-skill-chip.is-expertise strong {
+  color: #fde047;
+}
+
+.dnd5e-skill-chip:disabled {
+  cursor: not-allowed;
+}

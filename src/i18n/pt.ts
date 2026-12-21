@@ -127,6 +127,10 @@ export const pt = {
     addAttack: 'Adicionar ataque',
     addMagicItem: 'Adicionar item mágico',
     addItem: 'Adicionar item',
+    lockedByDm: 'Bloqueado — peça ao Mestre para liberar mudanças de mecânica',
+    lockedReadOnly: 'Somente leitura',
+    lockedClass: 'Classe e nível são definidos pelo Mestre',
+    subclassAtLevel: (level: number) => `Subclasse disponível a partir do nível ${level}`,
   },
   classes: {
     spells: 'Magias',
@@ -366,6 +370,91 @@ export const pt = {
     entropicWard: 'Proteção Entrópica (Entropic Ward)',
     entropicWardDetail:
       'Reação: quando uma criatura faz jogada de ataque contra você, imponha desvantagem; se errar, seu próximo ataque contra ela tem vantagem até o fim do seu próximo turno (1× descanso curto/longo)',
+    evocationSavant: 'Evocador Instruído',
+    evocationSavantDetail: 'Copiar magias de evocação no grimório custa metade do ouro e do tempo',
+    sculptSpells: 'Esculpir Magias',
+    sculptSpellsDetail:
+      'Ao conjurar evocação, escolha 1 + nível da magia criaturas: passam automaticamente na resistência e não sofrem dano quando sofreriam metade',
+    potentCantrip: 'Truque Potente',
+    potentCantripDetail: 'Quando um alvo passa na resistência contra seu truque, ainda sofre metade do dano',
+    divinationSavant: 'Adivinho Instruído',
+    divinationSavantDetail: 'Copiar magias de adivinhação no grimório custa metade do ouro e do tempo',
+    portent: 'Presságio',
+    portentDetail:
+      'Após descanso longo, role 2d20 e guarde: substitua um ataque, teste ou resistência de uma criatura que você veja (1× por turno)',
+    expertDivination: 'Adivinhação Especializada',
+    expertDivinationDetail:
+      'Ao conjurar adivinhação de 2º nível ou maior, recupere um espaço de nível menor que o da magia (máx. 5º)',
+    loreBonusProficiencies: 'Proficiências Bônus (Conhecimento)',
+    loreBonusProficienciesDetail: 'Proficiência em 3 perícias à sua escolha',
+    cuttingWords: 'Palavras Cortantes',
+    cuttingWordsDetail:
+      'Reação: gaste Inspiração Bárdica para subtrair o dado do ataque, teste ou dano de uma criatura a 18 m',
+    additionalMagicalSecrets: 'Segredos Mágicos Adicionais',
+    additionalMagicalSecretsDetail: 'Aprenda 2 magias de qualquer classe (contam como magias de bardo)',
+    valorBonusProficiencies: 'Proficiências Bônus (Bravura)',
+    valorBonusProficienciesDetail: 'Armaduras médias, escudos e armas marciais',
+    combatInspiration: 'Inspiração em Combate',
+    combatInspirationDetail:
+      'Quem tem seu dado de inspiração pode somá-lo ao dano de uma arma ou à CA contra um ataque (reação)',
+    valorExtraAttack: 'Ataque Extra (Bravura)',
+    valorExtraAttackDetail: 'Ataque duas vezes ao usar a ação Atacar',
+    huntersPrey: 'Presa do Caçador',
+    huntersPreyDetail: 'Escolha 1: Matador de Colossos, Matador de Gigantes ou Destruidor de Hordas',
+    defensiveTactics: 'Táticas Defensivas',
+    defensiveTacticsDetail: 'Escolha 1: Fuga da Horda, Defesa contra Multiataques ou Vontade de Aço',
+    rangersCompanion: 'Companheiro do Patrulheiro',
+    rangersCompanionDetail:
+      'Fera Média ou menor (ND ≤ 1/4) que obedece você; adicione proficiência à CA, ataques, dano, perícias e resistências dela',
+    exceptionalTraining: 'Treinamento Excepcional',
+    exceptionalTrainingDetail:
+      'Ação bônus: sua fera usa Disparada, Desengajar, Esquivar ou Ajudar; os ataques dela contam como mágicos',
+    improvedCritical: 'Crítico Aprimorado',
+    improvedCriticalDetail: 'Seus ataques com arma são críticos com 19 ou 20 no d20',
+    remarkableAthlete: 'Atleta Notável',
+    remarkableAthleteDetail:
+      'Metade da proficiência (arred. para cima) em testes de FOR, DES e CON sem proficiência; salto com corrida + mod. de FOR',
+    fastHands: 'Mãos Rápidas',
+    fastHandsDetail:
+      'Ação Ardilosa também permite: teste de Prestidigitação, usar Ferramentas de Ladrão ou a ação Usar Objeto',
+    secondStoryWork: 'Trabalho no Segundo Andar',
+    secondStoryWorkDetail: 'Escalar não custa movimento extra; salto com corrida + mod. de DES',
+    assassinBonusProficiencies: 'Proficiências Bônus (Assassino)',
+    assassinBonusProficienciesDetail: 'Kit de disfarce e kit de venenos',
+    assassinate: 'Assassinar',
+    assassinateDetail:
+      'Vantagem contra criaturas que ainda não agiram no combate; acertos contra criaturas surpresas são críticos',
+    fancyFootwork: 'Gingado Elegante',
+    fancyFootworkDetail:
+      'Após atacar uma criatura corpo a corpo, ela não pode fazer ataques de oportunidade contra você neste turno',
+    rakishAudacity: 'Audácia Libertina',
+    rakishAudacityDetail:
+      '+ mod. de CAR na iniciativa; Ataque Furtivo sem vantagem se só você estiver a 1,5 m do alvo',
+    shadowArts: 'Artes das Sombras',
+    shadowArtsDetail:
+      '2 Ki: Escuridão, Visão no Escuro, Passos sem Pegadas ou Silêncio; você conhece o truque Ilusão Menor',
+    shadowStep: 'Passo das Sombras',
+    shadowStepDetail:
+      'Ação bônus: teleporte até 18 m entre áreas de penumbra/escuridão; vantagem no próximo ataque corpo a corpo',
+    archfeyExpandedSpells: 'Lista de Magias Expandida (Arquifada)',
+    archfeyExpandedSpellsDetail:
+      '1º: Fogo das Fadas, Sono · 2º: Acalmar Emoções, Força Fantasmagórica · 3º: Piscar, Ampliar Plantas',
+    feyPresence: 'Presença Feérica',
+    feyPresenceDetail:
+      'Ação: criaturas em um cubo de 3 m — resistência de SAB ou ficam enfeitiçadas/amedrontadas até o fim do seu próximo turno (1× descanso curto)',
+    mistyEscape: 'Fuga Enevoada',
+    mistyEscapeDetail: 'Reação ao sofrer dano: fique invisível e teleporte até 18 m (1× descanso curto)',
+    fiendExpandedSpells: 'Lista de Magias Expandida (Corruptor)',
+    fiendExpandedSpellsDetail:
+      '1º: Mãos Flamejantes, Comando · 2º: Cegueira/Surdez, Raio Ardente · 3º: Bola de Fogo, Névoa Fétida',
+    darkOnesBlessing: 'Bênção do Obscuro',
+    darkOnesBlessingDetail:
+      'Ao reduzir um hostil a 0 PV, ganhe PV temporários = mod. de CAR + nível de bruxo (mín. 1)',
+    darkOnesOwnLuck: 'Sorte do Obscuro',
+    darkOnesOwnLuckDetail: 'Some 1d10 a um teste de atributo ou de resistência (1× descanso curto)',
+    elementalGift: 'Dádiva Elemental',
+    elementalGiftDetail:
+      'Resistência ao dano do seu gênio; ação bônus: voo de 9 m por 10 min (proficiência × por descanso longo)',
   },
   levelUp: {
     adminAction: 'Subir todos de nível',
@@ -408,6 +497,10 @@ export const pt = {
     grantItemDone: (item: string, name: string) => `${item} adicionado a ${name}.`,
     grantItemExists: (item: string) => `${item} já está nesta ficha.`,
     grantItemError: 'Falha ao salvar o item na nuvem.',
+    unlockMechanics: 'Liberar mudanças de mecânica (subclasse, raça, antecedente, alinhamento)',
+    lockMechanics: 'Bloquear mudanças de mecânica',
+    mechanicsUnlockedDone: (name: string) => `🔓 ${name} pode alterar subclasse, raça, antecedente e alinhamento.`,
+    mechanicsLockedDone: (name: string) => `🔒 Mecânicas de ${name} bloqueadas novamente.`,
     grantItemRarity: (rarity: string, type: string) => `${type} · ${rarity}`,
     fullData: (name: string) => `${name} — Resumo`,
     updated: 'Atualizado',

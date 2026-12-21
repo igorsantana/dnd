@@ -28,6 +28,8 @@ interface ClassSectionsSharedProps {
   subclassId?: SubclassId
   character: Character
   warlockLevel?: number
+  /** Patron for a warlock multiclass dip (Geraldo) */
+  warlockSubclassId?: SubclassId
   onUpdateSpells: (spells: Character['spells']) => void
   onUpdateSpellSlots: (slots: Character['spellSlots']) => void
   onUpdateClassFeatures: (features: ClassFeatures) => void
@@ -201,6 +203,7 @@ export function ClassFeatureSection({
   subclassId,
   character,
   warlockLevel = 0,
+  warlockSubclassId,
   placement = 'main',
   onUpdateClassFeatures,
 }: Pick<
@@ -209,6 +212,7 @@ export function ClassFeatureSection({
   | 'subclassId'
   | 'character'
   | 'warlockLevel'
+  | 'warlockSubclassId'
   | 'onUpdateClassFeatures'
 > & {
   placement?: 'left' | 'main'
@@ -234,11 +238,15 @@ export function ClassFeatureSection({
         )
       : filteredFeatures
   const warlockFeatures =
-    placement === 'main' && warlockLevel > 0 ? resolveWarlockFeatures(warlockLevel) : []
-  const attacksPerTurn = getAttacksPerTurn(characterClass, classLevel)
+    placement === 'main' && warlockLevel > 0 && characterClass !== 'warlock'
+      ? resolveWarlockFeatures(warlockLevel, warlockSubclassId)
+      : []
+  const attacksPerTurn = getAttacksPerTurn(characterClass, classLevel, subclassId)
   const showAttacksPerTurn =
     placement === 'main' &&
-    (characterClass === 'fighter' || characterClass === 'ranger')
+    (characterClass === 'fighter' ||
+      characterClass === 'ranger' ||
+      (characterClass === 'bard' && subclassId === 'valor'))
   const choices = character.classFeatures.choices ?? {}
 
   function updateFeature(key: keyof ClassFeatures, value: string | boolean) {
@@ -278,121 +286,63 @@ export function ClassFeatureSection({
     onUpdateClassFeatures(patch)
   }
 
+  function computedStat(feature: ClassFeatureDef): string | null {
+    switch (feature.id) {
+      case 'bardicInspiration':
+        return `${bardicInspirationUses(character.abilities.charisma)}× ${bardicInspirationDie(classLevel)}`
+      case 'songOfRest':
+        return songOfRestDie(classLevel)
+      case 'jackOfAllTrades': {
+        const prof = Number.parseInt(
+          proficiencyBonusForLevel(parseLevel(character.level)).replace('+', ''),
+          10,
+        )
+        return `+${Math.floor(prof / 2)}`
+      }
+      case 'tough':
+        return `+${classLevel * 2} PV`
+      case 'sneakAttack':
+        return sneakAttackDice(classLevel)
+      case 'martialArts':
+        return martialArtsDie(classLevel)
+      case 'kiPoints':
+        return `${monkKiPoints(classLevel)} pts`
+      case 'unarmoredMovement':
+        return monkUnarmoredMovementBonus(classLevel)
+      case 'wholenessOfBody':
+        return `${classLevel * 3} PV`
+      default:
+        return null
+    }
+  }
+
+  function setStatOverride(id: string, next: string | null) {
+    const overrides = { ...(character.classFeatures.statOverrides ?? {}) }
+    if (next === null) delete overrides[id]
+    else overrides[id] = next
+    onUpdateClassFeatures({ ...character.classFeatures, statOverrides: overrides })
+  }
+
+  function renderStat(id: string, label: string, computed: string, detail?: string) {
+    const override = character.classFeatures.statOverrides?.[id]?.trim()
+    return (
+      <div key={id} className="feature-block feature-block--stat">
+        <StatDisplay
+          label={label}
+          value={override || computed}
+          computed={computed}
+          overridden={Boolean(override)}
+          detail={detail}
+          onOverride={(next) => setStatOverride(id, next)}
+        />
+      </div>
+    )
+  }
+
   function renderFeature(feature: ClassFeatureDef) {
-    if (feature.id === 'bardicInspiration') {
-      const die = bardicInspirationDie(classLevel)
-      const uses = bardicInspirationUses(character.abilities.charisma)
-      return (
-        <div key={feature.id} className="feature-block feature-block--stat">
-          <StatDisplay
-            label={featureLabel(feature)}
-            value={`${uses}× ${die}`}
-            detail={featureDetail(feature)}
-          />
-        </div>
-      )
-    }
-
-    if (feature.id === 'songOfRest') {
-      const die = songOfRestDie(classLevel)
-      return (
-        <div key={feature.id} className="feature-block feature-block--stat">
-          <StatDisplay
-            label={featureLabel(feature)}
-            value={die}
-            detail={featureDetail(feature)}
-          />
-        </div>
-      )
-    }
-
-    if (feature.id === 'jackOfAllTrades') {
-      const halfProf = Math.floor(
-        Number.parseInt(proficiencyBonusForLevel(parseLevel(character.level)).replace('+', ''), 10) /
-          2,
-      )
-      return (
-        <div key={feature.id} className="feature-block feature-block--stat">
-          <StatDisplay
-            label={featureLabel(feature)}
-            value={`+${halfProf}`}
-            detail={featureDetail(feature)}
-          />
-        </div>
-      )
-    }
-
-    if (feature.id === 'tough') {
-      const hpBonus = classLevel * 2
-      return (
-        <div key={feature.id} className="feature-block feature-block--stat">
-          <StatDisplay
-            label={featureLabel(feature)}
-            value={`+${hpBonus} PV`}
-            detail={featureDetail(feature)}
-          />
-        </div>
-      )
-    }
-
-    if (feature.id === 'sneakAttack') {
-      return (
-        <div key={feature.id} className="feature-block feature-block--stat">
-          <StatDisplay
-            label={featureLabel(feature)}
-            value={sneakAttackDice(classLevel)}
-            detail={featureDetail(feature)}
-          />
-        </div>
-      )
-    }
-
-    if (feature.id === 'martialArts') {
-      return (
-        <div key={feature.id} className="feature-block feature-block--stat">
-          <StatDisplay
-            label={featureLabel(feature)}
-            value={martialArtsDie(classLevel)}
-            detail={featureDetail(feature)}
-          />
-        </div>
-      )
-    }
-
-    if (feature.id === 'kiPoints') {
-      return (
-        <div key={feature.id} className="feature-block feature-block--stat">
-          <StatDisplay
-            label={featureLabel(feature)}
-            value={`${monkKiPoints(classLevel)} pts`}
-            detail={featureDetail(feature)}
-          />
-        </div>
-      )
-    }
-
-    if (feature.id === 'unarmoredMovement') {
-      return (
-        <div key={feature.id} className="feature-block feature-block--stat">
-          <StatDisplay
-            label={featureLabel(feature)}
-            value={monkUnarmoredMovementBonus(classLevel)}
-            detail={featureDetail(feature)}
-          />
-        </div>
-      )
-    }
-
-    if (feature.id === 'wholenessOfBody') {
-      return (
-        <div key={feature.id} className="feature-block feature-block--stat">
-          <StatDisplay
-            label={featureLabel(feature)}
-            value={`${classLevel * 3} PV`}
-            detail={featureDetail(feature)}
-          />
-        </div>
-      )
+    const computed = computedStat(feature)
+    if (computed !== null) {
+      return renderStat(feature.id, featureLabel(feature), computed, featureDetail(feature))
     }
 
     if (feature.kind === 'value') {
@@ -484,19 +434,12 @@ export function ClassFeatureSection({
       </div>
 
       <div className="dnd5e-features-grid">
-      {showAttacksPerTurn && (
-        <div className="feature-block feature-block--stat">
-          <StatDisplay label={t.attacksPerTurn} value={String(attacksPerTurn)} />
-        </div>
-      )}
+      {showAttacksPerTurn && renderStat('attacksPerTurn', t.attacksPerTurn, String(attacksPerTurn))}
 
       {features.map((feature) => renderFeature(feature))}
 
-      {characterClass === 'monk' && (
-        <div className="feature-block feature-block--stat">
-          <StatDisplay label={t.attacksPerTurn} value={String(attacksPerTurn)} />
-        </div>
-      )}
+      {characterClass === 'monk' &&
+        renderStat('attacksPerTurn', t.attacksPerTurn, String(attacksPerTurn))}
       </div>
 
       {characterClass === 'wizard' && (
