@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useSnesAccent } from '../contexts/SnesAccentContext'
+import { i18n } from '../i18n'
 import {
   snesButtonClass,
   snesCheckboxGroupClass,
@@ -364,8 +365,8 @@ export function RemoveButton({ onClick }: RemoveButtonProps) {
       type="button"
       onClick={onClick}
       className="bag-icon-btn bag-icon-btn--danger bag-icon-btn--sm"
-      title="Remover"
-      aria-label="Remover"
+      title={i18n.ui.remove}
+      aria-label={i18n.ui.remove}
     >
       <TrashIcon />
     </button>
@@ -462,7 +463,7 @@ export function CompactSheetItem({
         title={[title, meta, detail].filter(Boolean).join(' — ')}
       >
         <div className="bag-v2-item-main" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
-          <span className="bag-v2-item-name">{title || 'Novo item'}</span>
+          <span className="bag-v2-item-name">{title || i18n.ui.newItem}</span>
           {meta && <span className="bag-v2-item-note">{meta}</span>}
         </div>
       </button>
@@ -724,7 +725,7 @@ export function StatDisplay({
           id={id}
           type="button"
           className={`editable-value-text stat-display-button${overridden ? ' is-overridden' : ''}`}
-          title={overridden ? `Editado (auto: ${computed ?? '—'}) — limpe para voltar` : 'Clique para editar'}
+          title={overridden ? i18n.ui.editedHint(computed ?? '—') : i18n.ui.clickToEdit}
           onClick={() => {
             setDraft(value)
             setEditing(true)

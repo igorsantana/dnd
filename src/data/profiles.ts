@@ -1,3 +1,5 @@
+import { pick } from '../i18n'
+
 export type CharacterClass =
   | 'wizard'
   | 'bard'
@@ -39,8 +41,10 @@ export interface PlayerProfile {
   characterName: string
   characterClass: CharacterClass
   classLabel: string
+  classLabelEn: string
   subclassId?: SubclassId
   subclassLabel: string
+  subclassLabelEn: string
   image: string
   accentColor: string
   guestOnly?: boolean
@@ -53,8 +57,10 @@ export const PLAYER_PROFILES: PlayerProfile[] = [
     characterName: 'Yohann',
     characterClass: 'wizard',
     classLabel: 'Mago',
+    classLabelEn: 'Wizard',
     subclassId: 'graviturgy',
     subclassLabel: 'Graviturgy Magic',
+    subclassLabelEn: 'Graviturgy Magic',
     image: '/profiles/honda.png',
     accentColor: '#4a7cff',
   },
@@ -64,8 +70,10 @@ export const PLAYER_PROFILES: PlayerProfile[] = [
     characterName: 'Geraldo',
     characterClass: 'bard',
     classLabel: 'Bardo 5 / Bruxo 1',
+    classLabelEn: 'Bard 5 / Warlock 1',
     subclassId: 'eloquence',
     subclassLabel: 'Eloquência · Gênio (Ar)',
+    subclassLabelEn: 'Eloquence · Genie (Air)',
     image: '/profiles/antunes.png',
     accentColor: '#c44dff',
   },
@@ -75,8 +83,10 @@ export const PLAYER_PROFILES: PlayerProfile[] = [
     characterName: 'Wellby',
     characterClass: 'ranger',
     classLabel: 'Patrulheiro',
+    classLabelEn: 'Ranger',
     subclassId: 'gloomStalker',
     subclassLabel: 'Gloom Stalker',
+    subclassLabelEn: 'Gloom Stalker',
     image: '/profiles/keiti.png',
     accentColor: '#3dba6a',
   },
@@ -86,8 +96,10 @@ export const PLAYER_PROFILES: PlayerProfile[] = [
     characterName: 'Sebastião',
     characterClass: 'fighter',
     classLabel: 'Guerreiro',
+    classLabelEn: 'Fighter',
     subclassId: 'battleMaster',
     subclassLabel: 'Battle Master',
+    subclassLabelEn: 'Battle Master',
     image: '/profiles/rafael.png',
     accentColor: '#e85d4c',
   },
@@ -97,8 +109,10 @@ export const PLAYER_PROFILES: PlayerProfile[] = [
     characterName: 'Kaneh',
     characterClass: 'fighter',
     classLabel: 'Guerreiro',
+    classLabelEn: 'Fighter',
     subclassId: 'samurai',
     subclassLabel: 'Samurai',
+    subclassLabelEn: 'Samurai',
     image: '/profiles/leozin.png',
     accentColor: '#f0a030',
   },
@@ -108,7 +122,9 @@ export const PLAYER_PROFILES: PlayerProfile[] = [
     characterName: 'Personagem do Leozin',
     characterClass: 'rogue',
     classLabel: 'Ladino',
+    classLabelEn: 'Rogue',
     subclassLabel: '',
+    subclassLabelEn: '',
     image: '/profiles/leozin-ladino.png',
     accentColor: '#55f7ff',
     guestOnly: true,
@@ -119,8 +135,10 @@ export const PLAYER_PROFILES: PlayerProfile[] = [
     characterName: 'Akebono "Big Big"',
     characterClass: 'monk',
     classLabel: 'Monge',
+    classLabelEn: 'Monk',
     subclassId: 'openHand',
     subclassLabel: 'Caminho da Mão Aberta',
+    subclassLabelEn: 'Way of the Open Hand',
     image: '/profiles/akebono.png',
     accentColor: '#ff7733',
     guestOnly: true,
@@ -131,8 +149,10 @@ export const PLAYER_PROFILES: PlayerProfile[] = [
     characterName: 'Tripp von Aars',
     characterClass: 'warlock',
     classLabel: 'Bruxo',
+    classLabelEn: 'Warlock',
     subclassId: 'greatOldOne',
     subclassLabel: 'O Grande Antigo (The Great Old One)',
+    subclassLabelEn: 'The Great Old One',
     image: '/profiles/tripp.svg',
     accentColor: '#ff4da6',
     guestOnly: true,
@@ -143,8 +163,10 @@ export const PLAYER_PROFILES: PlayerProfile[] = [
     characterName: 'Chucro Buarque',
     characterClass: 'monk',
     classLabel: 'Monge',
+    classLabelEn: 'Monk',
     subclassId: 'drunkenMaster',
     subclassLabel: 'Caminho do Mestre Bêbado (Way of the Drunken Master)',
+    subclassLabelEn: 'Way of the Drunken Master',
     image: '/profiles/chucro.png',
     accentColor: '#f0b840',
     guestOnly: true,
@@ -158,4 +180,14 @@ export function getProfileById(id: string): PlayerProfile | undefined {
 export function getVisibleProfiles(includeGuests: boolean): PlayerProfile[] {
   if (includeGuests) return PLAYER_PROFILES
   return PLAYER_PROFILES.filter((p) => !p.guestOnly)
+}
+
+/** Player name for display ("Convidado" placeholder follows the language). */
+export function playerNameLabel(name: string): string {
+  return name === 'Convidado' ? pick('Convidado', 'Guest') : name
+}
+
+/** Class text shown on screen in the active language (the stored classLabel stays Portuguese). */
+export function profileClassLabel(profile: Pick<PlayerProfile, 'classLabel' | 'classLabelEn'>): string {
+  return pick(profile.classLabel, profile.classLabelEn)
 }

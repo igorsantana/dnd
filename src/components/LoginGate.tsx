@@ -3,7 +3,7 @@ import Particles, { ParticlesProvider } from '@tsparticles/react'
 import type { Engine, ISourceOptions } from '@tsparticles/engine'
 import { loadSlim } from '@tsparticles/slim'
 import { authenticate, setSessionRole, type AuthRole } from '../lib/auth'
-import { pt } from '../i18n/pt'
+import { i18n } from '../i18n'
 import { KeyEnterIcon } from './ui'
 import { PsychedelicWizard } from './PsychedelicWizard'
 
@@ -69,7 +69,7 @@ function PixelBeholderGuardian({
       type="button"
       onClick={onPoke}
       className={`beholder-guardian is-${alertState}`}
-      title="Xanathar, o Observador do Cofre (Clique para provocar!)"
+      title={i18n.ui.beholderTitle}
     >
       <svg
         viewBox="0 0 32 32"
@@ -150,20 +150,15 @@ function LoginMinotaur() {
 
 export function LoginGate({ onLogin }: { onLogin: (role: AuthRole) => void }) {
   const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
+  const [error, setError] = useState(false)
   const [beholderAlert, setBeholderAlert] = useState<'idle' | 'ray' | 'wink'>('idle')
-  const [beholderQuote, setBeholderQuote] = useState<string | null>(null)
+  const [beholderQuoteIndex, setBeholderQuoteIndex] = useState<number | null>(null)
 
   const pupilOffset = (password.length % 5) - 2
 
   function triggerBeholderPoke() {
-    const quotes = [
-      '👁️ "Raio de Desintegração carregado... digite a senha correta!"',
-      '👁️ "Meu olho antimagia vê seus dados viciados!"',
-      '👁️ "O Boi Feroz só aceita quem conhece a palavra secreta!"',
-    ]
     setBeholderAlert('ray')
-    setBeholderQuote(quotes[Math.floor(Math.random() * quotes.length)]!)
+    setBeholderQuoteIndex(Math.floor(Math.random() * i18n.ui.beholderQuotes.length))
     setTimeout(() => setBeholderAlert('idle'), 1100)
   }
 
@@ -171,7 +166,7 @@ export function LoginGate({ onLogin }: { onLogin: (role: AuthRole) => void }) {
     e.preventDefault()
     const role = authenticate(password)
     if (!role) {
-      setError(pt.login.error)
+      setError(true)
       setBeholderAlert('ray')
       setTimeout(() => setBeholderAlert('idle'), 1200)
       return
@@ -191,9 +186,9 @@ export function LoginGate({ onLogin }: { onLogin: (role: AuthRole) => void }) {
           <div className="login-bento-card login-bento-card--main">
             <div className="login-bento-head">
               <div className="login-bento-title-wrap">
-                <span className="login-kicker">✦ COFRE DE PERSONAGENS D&D 5E</span>
+                <span className="login-kicker">✦ {i18n.ui.vaultKicker}</span>
                 <h1 className="snes-container-title has-sunshine-underline login-v2-title">
-                  {pt.appTitle}
+                  {i18n.appTitle}
                 </h1>
               </div>
               <PixelBeholderGuardian
@@ -205,17 +200,17 @@ export function LoginGate({ onLogin }: { onLogin: (role: AuthRole) => void }) {
 
             <div className="login-session-banner">
               <span className="login-danger-symbol" aria-hidden="true" />
-              <span>{pt.login.nextSession}</span>
+              <span>{i18n.login.nextSession}</span>
               <span className="login-danger-symbol" aria-hidden="true" />
             </div>
 
-            <p className="login-rumor-v2">{beholderQuote ?? pt.login.rumor}</p>
+            <p className="login-rumor-v2">{beholderQuoteIndex !== null ? i18n.ui.beholderQuotes[beholderQuoteIndex] : i18n.login.rumor}</p>
 
             <LoginMinotaur />
 
             <form onSubmit={handleSubmit} className="login-v2-form">
               <label htmlFor="password-a" className="login-v2-label">
-                {pt.login.password}
+                {i18n.login.password}
               </label>
               <div className="login-v2-input-row">
                 <div className={`snes-input login-input ${error ? 'is-error' : ''}`}>
@@ -225,24 +220,24 @@ export function LoginGate({ onLogin }: { onLogin: (role: AuthRole) => void }) {
                     value={password}
                     onChange={(e) => {
                       setPassword(e.target.value)
-                      setError('')
+                      setError(false)
                     }}
-                    placeholder={pt.login.passwordPlaceholder}
+                    placeholder={i18n.login.passwordPlaceholder}
                     autoFocus
                   />
                 </div>
                 <button
                   type="submit"
                   className="bag-icon-btn bag-icon-btn--amber login-icon-submit"
-                  title={pt.login.enter}
-                  aria-label={pt.login.enter}
+                  title={i18n.login.enter}
+                  aria-label={i18n.login.enter}
                 >
                   <KeyEnterIcon />
                 </button>
               </div>
               {error && (
                 <p className="text-plumber-color login-error" role="alert">
-                  {error}
+                  {i18n.login.error}
                 </p>
               )}
             </form>

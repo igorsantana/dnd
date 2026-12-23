@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import type { Character } from '../types/character'
-import { normalizeAlignment } from '../data/subclasses'
+import { profileClassLabel } from '../data/profiles'
+import { alignmentLabel, backgroundLabel, raceLabel } from '../data/subclasses'
+import { i18n, pick } from '../i18n'
 import { abilityModifier } from '../lib/class-features'
 import { isCasterClass } from '../lib/classes'
 import { ABILITY_GROUPS, computeSaveBonus, computeSkillBonus, formatSigned } from '../lib/skills'
@@ -16,12 +18,12 @@ import { ClassFeatureSection, SpellcastingSections } from './ClassSections'
 import { CharacterSummary } from './CharacterSummary'
 import { DiscreteScrollBox } from './ui'
 
-const COIN_FIELDS: { key: keyof Character['currency']; label: string; color: string }[] = [
-  { key: 'copper', label: 'PC', color: '#d97706' },
-  { key: 'silver', label: 'PP', color: '#94a3b8' },
-  { key: 'electrum', label: 'PE', color: '#38bdf8' },
-  { key: 'gold', label: 'PO', color: '#facc15' },
-  { key: 'platinum', label: 'PL', color: '#e2e8f0' },
+const COIN_FIELDS: { key: keyof Character['currency']; label: string; labelEn: string; color: string }[] = [
+  { key: 'copper', label: 'PC', labelEn: 'CP', color: '#d97706' },
+  { key: 'silver', label: 'PP', labelEn: 'SP', color: '#94a3b8' },
+  { key: 'electrum', label: 'PE', labelEn: 'EP', color: '#38bdf8' },
+  { key: 'gold', label: 'PO', labelEn: 'GP', color: '#facc15' },
+  { key: 'platinum', label: 'PL', labelEn: 'PP', color: '#e2e8f0' },
 ]
 
 const noop = () => {}
@@ -42,12 +44,13 @@ function sectionProps(ctx: SheetContext) {
 
 export function SheetIdentityPills({ ctx }: { ctx: SheetContext }) {
   const { character } = ctx
+  const ui = i18n.ui
   const pills: [string, string][] = [
-    ['CLASSE', character.class],
-    ['SUBCLASSE', subclassLabelFor(ctx)],
-    ['RAÇA', character.race],
-    ['ANTECEDENTE', character.background],
-    ['ALINHAMENTO', normalizeAlignment(character.alignment)],
+    [ui.classPill, profileClassLabel(ctx.profile)],
+    [ui.subclassPill, subclassLabelFor(ctx)],
+    [ui.racePill, raceLabel(character.race)],
+    [ui.backgroundPill, backgroundLabel(character.background)],
+    [ui.alignmentPill, alignmentLabel(character.alignment)],
   ]
   return (
     <div className="dnd5e-Identity-pills">
@@ -67,20 +70,20 @@ export function SheetVitalsStrip({ ctx }: { ctx: SheetContext }) {
   return (
     <div className="dnd5e-combat-strip-4 admin-sheet-vitals">
       <div className="dnd5e-shield-badge">
-        <span className="dnd5e-badge-kicker">🛡️ CA</span>
+        <span className="dnd5e-badge-kicker">🛡️ {i18n.ui.acShort}</span>
         <span className="dnd5e-badge-big-input">{character.armorClass || '—'}</span>
       </div>
       <div className="dnd5e-shield-badge">
-        <span className="dnd5e-badge-kicker">⚡ INIC.</span>
+        <span className="dnd5e-badge-kicker">⚡ {i18n.ui.initShort}</span>
         <span className="dnd5e-badge-big-input">{character.initiative || '—'}</span>
       </div>
       <div className="dnd5e-shield-badge">
-        <span className="dnd5e-badge-kicker">🥾 DESLOC.</span>
+        <span className="dnd5e-badge-kicker">🥾 {i18n.ui.speedShort}</span>
         <span className="dnd5e-badge-big-input">{character.speed || '—'}</span>
       </div>
       <div className="dnd5e-hp-compact-badge">
         <div className="dnd5e-hp-banner-top">
-          <span className="dnd5e-badge-kicker">❤️ PV</span>
+          <span className="dnd5e-badge-kicker">❤️ {i18n.ui.hpShort}</span>
           <span className="admin-sheet-hp-text">
             {character.hpCurrent || '?'} / {character.hpMax || '?'}
           </span>
@@ -114,9 +117,9 @@ export function SheetAbilitiesBlock({ ctx }: { ctx: SheetContext }) {
             <div className="dnd5e-grouped-skills">
               <span
                 className={`dnd5e-skill-chip is-save${save.proficient ? ' is-proficient' : ''}`}
-                title={`Salvaguarda de ${full}`}
+                title={i18n.ui.saveTitleShort(full)}
               >
-                <span>{save.proficient ? '●' : '○'} Salvaguarda</span>
+                <span>{save.proficient ? '◆' : '◇'} {i18n.ui.saveWord}</span>
                 <strong>{formatSigned(save.total)}</strong>
               </span>
               {skills.map((skill) => {
@@ -157,7 +160,7 @@ export function SheetAttacksBlock({ ctx }: { ctx: SheetContext }) {
   return (
     <div className="dnd5e-subpanel">
       <div className="sheet-bento-subhead">
-        <h3 className="text-plumber-color bag-b-col-title">⚔️ ATAQUES</h3>
+        <h3 className="text-plumber-color bag-b-col-title">⚔️ {i18n.sheet.attacks}</h3>
       </div>
       <div className="bag-v2-list">
         {attacks.map((attack) => (
@@ -171,7 +174,7 @@ export function SheetAttacksBlock({ ctx }: { ctx: SheetContext }) {
             </div>
           </div>
         ))}
-        {attacks.length === 0 && <p className="text-galaxy-color bag-empty">Nenhum ataque cadastrado.</p>}
+        {attacks.length === 0 && <p className="text-galaxy-color bag-empty">{i18n.ui.noAttacks}</p>}
       </div>
     </div>
   )
@@ -197,7 +200,7 @@ export function SheetGearBlock({ ctx }: { ctx: SheetContext }) {
         {COIN_FIELDS.map((coin) => (
           <div key={coin.key} className="dnd5e-coin-box" style={{ borderColor: coin.color }}>
             <span className="dnd5e-coin-tag" style={{ color: coin.color }}>
-              {coin.label}
+              {pick(coin.label, coin.labelEn)}
             </span>
             <span className="dnd5e-coin-input">{character.currency[coin.key] || '0'}</span>
           </div>
@@ -206,7 +209,7 @@ export function SheetGearBlock({ ctx }: { ctx: SheetContext }) {
 
       <div className="dnd5e-right-box">
         <div className="sheet-bento-subhead">
-          <h3 className="text-phantom-color bag-b-col-title">✨ ITENS MÁGICOS ({magicItems.length})</h3>
+          <h3 className="text-phantom-color bag-b-col-title">✨ {i18n.ui.magicItemsHeader} ({magicItems.length})</h3>
         </div>
         <div className="bag-v2-list">
           {magicItems.map((item) => (
@@ -215,9 +218,9 @@ export function SheetGearBlock({ ctx }: { ctx: SheetContext }) {
                 <span className="bag-v2-item-name">{item.name}</span>
                 <span className="bag-v2-item-note">
                   {[
-                    item.attuned ? 'Sintonizado' : null,
-                    item.equipped ? 'Equipado' : null,
-                    item.personal ? 'Pessoal' : null,
+                    item.attuned ? i18n.sheet.fields.attuned : null,
+                    item.equipped ? i18n.sheet.fields.equipped : null,
+                    item.personal ? i18n.sheet.fields.personal : null,
                   ]
                     .filter(Boolean)
                     .join(' · ') || item.description}
@@ -225,13 +228,13 @@ export function SheetGearBlock({ ctx }: { ctx: SheetContext }) {
               </div>
             </div>
           ))}
-          {magicItems.length === 0 && <p className="text-galaxy-color bag-empty">Nenhum item mágico.</p>}
+          {magicItems.length === 0 && <p className="text-galaxy-color bag-empty">{i18n.ui.noMagicItems}</p>}
         </div>
       </div>
 
       <div className="dnd5e-right-box">
         <div className="sheet-bento-subhead">
-          <h3 className="text-ocean-color bag-b-col-title">🎒 INVENTÁRIO ({inventory.length})</h3>
+          <h3 className="text-ocean-color bag-b-col-title">🎒 {i18n.ui.inventoryHeader} ({inventory.length})</h3>
         </div>
         <div className="bag-v2-list">
           {inventory.map((item) => (
@@ -239,21 +242,21 @@ export function SheetGearBlock({ ctx }: { ctx: SheetContext }) {
               <div className="bag-v2-item-main" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
                 <span className="bag-v2-item-name">{item.name}</span>
                 <span className="bag-v2-item-note">
-                  {[item.quantity && `×${item.quantity}`, item.notes, item.personal ? 'Pessoal' : null]
+                  {[item.quantity && `×${item.quantity}`, item.notes, item.personal ? i18n.sheet.fields.personal : null]
                     .filter(Boolean)
                     .join(' · ')}
                 </span>
               </div>
             </div>
           ))}
-          {inventory.length === 0 && <p className="text-galaxy-color bag-empty">Mochila vazia.</p>}
+          {inventory.length === 0 && <p className="text-galaxy-color bag-empty">{i18n.ui.emptyBackpack}</p>}
         </div>
       </div>
 
       {character.notes.trim() && (
         <div className="dnd5e-right-box">
           <div className="sheet-bento-subhead">
-            <h3 className="text-galaxy-color bag-b-col-title">📝 NOTAS</h3>
+            <h3 className="text-galaxy-color bag-b-col-title">📝 {i18n.ui.notesHeader}</h3>
           </div>
           <p className="admin-sheet-notes">{character.notes}</p>
         </div>
@@ -299,7 +302,7 @@ export function AdminFullSheet({
       <div className="sheet-bento-grid-a sheet-bento-grid-c admin-sheet-grid">
         <section className="bag-b-col bag-b-col--boi">
           <div className="bag-b-col-head">
-            <h2 className="text-sunshine-color bag-b-col-title">🎲 ATRIBUTOS & PERÍCIAS</h2>
+            <h2 className="text-sunshine-color bag-b-col-title">🎲 {i18n.ui.abilitiesAndSkills}</h2>
           </div>
           <DiscreteScrollBox variant="boi">
             <div className="sheet-v2-stack sheet-v2-stack--fill">
@@ -321,7 +324,7 @@ export function AdminFullSheet({
 
         <section className="bag-b-col bag-b-col--common">
           <div className="bag-b-col-head">
-            <h2 className="text-ocean-color bag-b-col-title">🎒 TESOURO, RELÍQUIAS & MOCHILA</h2>
+            <h2 className="text-ocean-color bag-b-col-title">🎒 {i18n.ui.treasureHeader}</h2>
           </div>
           <DiscreteScrollBox variant="common">
             <div className="sheet-v2-stack sheet-v2-stack--fill">

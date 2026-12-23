@@ -3,7 +3,7 @@ import type { Character, Currency, InventoryItem } from '../types/character'
 import { PLAYER_PROFILES, getProfileById } from '../data/profiles'
 import { fetchCharactersFromCloud } from '../lib/remote-storage'
 import { fetchPartyBag, pushPartyBag } from '../lib/party-storage'
-import { pt } from '../i18n/pt'
+import { i18n, locale, pick } from '../i18n'
 import {
   Field,
   PrimaryButton,
@@ -41,7 +41,6 @@ interface AggregatedMagicRow {
   description: string
   rarity: MagicRarity
   rarityRank: number
-  rarityLabel: string
   owners: OwnerRef[]
 }
 
@@ -51,12 +50,12 @@ const SAVE_DEBOUNCE_MS = 1000
 const POLL_MS = 4000
 const ITEM_NAME_MAX_CHARS = 38
 
-const COIN_ORDER: { key: CoinKey; label: string; className: string }[] = [
-  { key: 'copper', label: 'pc', className: 'bag-coin--copper' },
-  { key: 'silver', label: 'pp', className: 'bag-coin--silver' },
-  { key: 'electrum', label: 'pe', className: 'bag-coin--electrum' },
-  { key: 'gold', label: 'po', className: 'bag-coin--gold' },
-  { key: 'platinum', label: 'pl', className: 'bag-coin--platinum' },
+const COIN_ORDER: { key: CoinKey; label: string; labelEn: string; className: string }[] = [
+  { key: 'copper', label: 'pc', labelEn: 'cp', className: 'bag-coin--copper' },
+  { key: 'silver', label: 'pp', labelEn: 'sp', className: 'bag-coin--silver' },
+  { key: 'electrum', label: 'pe', labelEn: 'ep', className: 'bag-coin--electrum' },
+  { key: 'gold', label: 'po', labelEn: 'gp', className: 'bag-coin--gold' },
+  { key: 'platinum', label: 'pl', labelEn: 'pp', className: 'bag-coin--platinum' },
 ]
 
 const PLAYER_SORT_ORDER: Record<string, number> = {
@@ -92,13 +91,18 @@ const KNOWN_MAGIC_RARITY: Array<[RegExp, MagicRarity]> = [
   [/tankard of sobriety/i, 'common'],
 ]
 
-const RARITY_INFO: Record<MagicRarity, { rank: number; label: string }> = {
-  legendary: { rank: 5, label: 'Lendário' },
-  veryRare: { rank: 4, label: 'Muito Raro' },
-  rare: { rank: 3, label: 'Raro' },
-  uncommon: { rank: 2, label: 'Incomum' },
-  common: { rank: 1, label: 'Comum' },
-  unknown: { rank: 0, label: 'Mágico' },
+const RARITY_INFO: Record<MagicRarity, { rank: number; label: string; labelEn: string }> = {
+  legendary: { rank: 5, label: 'Lendário', labelEn: 'Legendary' },
+  veryRare: { rank: 4, label: 'Muito Raro', labelEn: 'Very Rare' },
+  rare: { rank: 3, label: 'Raro', labelEn: 'Rare' },
+  uncommon: { rank: 2, label: 'Incomum', labelEn: 'Uncommon' },
+  common: { rank: 1, label: 'Comum', labelEn: 'Common' },
+  unknown: { rank: 0, label: 'Mágico', labelEn: 'Magic' },
+}
+
+function rarityName(rarity: MagicRarity): string {
+  const info = RARITY_INFO[rarity]
+  return pick(info.label, info.labelEn)
 }
 
 function detectMagicRarity(name: string, description: string): MagicRarity {
@@ -142,7 +146,7 @@ function parseQty(value: string | undefined): number {
 function formatQty(n: number): string {
   if (!Number.isFinite(n)) return '1'
   if (Math.abs(n - Math.round(n)) < 0.001) return String(Math.round(n))
-  return n.toLocaleString('pt-BR', { maximumFractionDigits: 2 })
+  return n.toLocaleString(locale(), { maximumFractionDigits: 2 })
 }
 
 function parseCoin(value: string | undefined): number {
@@ -401,7 +405,7 @@ function aggregateInventory(characters: Character[]): AggregatedInventoryRow[] {
       }
     }
   }
-  return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+  return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, locale()))
 }
 
 function aggregateMagic(characters: Character[]): AggregatedMagicRow[] {
@@ -430,13 +434,12 @@ function aggregateMagic(characters: Character[]): AggregatedMagicRow[] {
           description: desc,
           rarity,
           rarityRank: info.rank,
-          rarityLabel: info.label,
           owners: [owner],
         })
       }
     }
   }
-  return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+  return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, locale()))
 }
 
 function OwnerAvatars({ owners }: { owners: OwnerRef[] }) {
@@ -462,7 +465,7 @@ function MagicItemModal({
   item: AggregatedMagicRow
   onClose: () => void
 }) {
-  const t = pt.partyBag
+  const t = i18n.partyBag
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -488,7 +491,7 @@ function MagicItemModal({
           {item.name}
         </h2>
         <p className="text-galaxy-color bag-magic-modal-meta">
-          {item.rarityLabel}
+          {rarityName(item.rarity)}
           {item.attuned ? ` · ${t.attuned}` : ''}
         </p>
         <p className="text-galaxy-color snes-modal-body bag-magic-modal-body">
@@ -509,7 +512,7 @@ function MagicItemModal({
 }
 
 export function BagPage({ onBack }: BagPageProps) {
-  const t = pt.partyBag
+  const t = i18n.partyBag
   const [characters, setCharacters] = useState<Character[]>([])
   const [bagItems, setBagItems] = useState<InventoryItem[]>([])
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -539,17 +542,17 @@ export function BagPage({ onBack }: BagPageProps) {
         const bMulti = b.owners.length > 1
         if (aMulti !== bMulti) return aMulti ? 1 : -1
         if (aMulti && bMulti) {
-          return a.name.localeCompare(b.name, 'pt-BR')
+          return a.name.localeCompare(b.name, locale())
         }
         const aOwner = a.owners[0]
         const bOwner = b.owners[0]
         const aOrder = PLAYER_SORT_ORDER[aOwner?.profileId ?? ''] ?? 99
         const bOrder = PLAYER_SORT_ORDER[bOwner?.profileId ?? ''] ?? 99
         if (aOrder !== bOrder) return aOrder - bOrder
-        return a.name.localeCompare(b.name, 'pt-BR')
+        return a.name.localeCompare(b.name, locale())
       })
     } else {
-      base.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+      base.sort((a, b) => a.name.localeCompare(b.name, locale()))
     }
     return base
   }, [commonRows, searchQuery, commonSort])
@@ -563,7 +566,7 @@ export function BagPage({ onBack }: BagPageProps) {
     if (magicSort === 'rarity') {
       base.sort((a, b) => {
         if (b.rarityRank !== a.rarityRank) return b.rarityRank - a.rarityRank
-        return a.name.localeCompare(b.name, 'pt-BR')
+        return a.name.localeCompare(b.name, locale())
       })
     } else if (magicSort === 'player') {
       base.sort((a, b) => {
@@ -572,10 +575,10 @@ export function BagPage({ onBack }: BagPageProps) {
         const aOrder = PLAYER_SORT_ORDER[aOwner?.profileId ?? ''] ?? 99
         const bOrder = PLAYER_SORT_ORDER[bOwner?.profileId ?? ''] ?? 99
         if (aOrder !== bOrder) return aOrder - bOrder
-        return a.name.localeCompare(b.name, 'pt-BR')
+        return a.name.localeCompare(b.name, locale())
       })
     } else {
-      base.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+      base.sort((a, b) => a.name.localeCompare(b.name, locale()))
     }
     return base
   }, [magicRows, searchQuery, magicSort])
@@ -621,7 +624,7 @@ export function BagPage({ onBack }: BagPageProps) {
       ])
       if (cancelled) return
       if (!available) {
-        setCloudHint(pt.admin.cloudOffline)
+        setCloudHint(i18n.admin.cloudOffline)
       }
       setCharacters(remote)
       if (!bag.available) {
@@ -709,10 +712,10 @@ export function BagPage({ onBack }: BagPageProps) {
 
         <div className="bag-treasury-bar" aria-label={t.partyCoins}>
           {COIN_ORDER.map((coin) => (
-            <span key={coin.key} className={`bag-coin-chip ${coin.className}`} title={coin.label}>
+            <span key={coin.key} className={`bag-coin-chip ${coin.className}`} title={pick(coin.label, coin.labelEn)}>
               <MarioCoin className="bag-coin-icon" />
               <span className="bag-coin-amount">{partyCoins[coin.key]}</span>
-              <span className="bag-coin-label">{coin.label}</span>
+              <span className="bag-coin-label">{pick(coin.label, coin.labelEn)}</span>
             </span>
           ))}
         </div>
@@ -723,7 +726,7 @@ export function BagPage({ onBack }: BagPageProps) {
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar item..."
+              placeholder={i18n.ui.searchItem}
               className="bag-search-input"
             />
           </div>
@@ -736,8 +739,8 @@ export function BagPage({ onBack }: BagPageProps) {
             type="button"
             onClick={onBack}
             className="bag-icon-btn bag-icon-btn--danger"
-            title={pt.partyShared.back}
-            aria-label={pt.partyShared.back}
+            title={i18n.partyShared.back}
+            aria-label={i18n.partyShared.back}
           >
             <BackArrowIcon />
           </button>
@@ -770,17 +773,17 @@ export function BagPage({ onBack }: BagPageProps) {
                   <div key={item.id} className="bag-v2-edit-card">
                     <div className="sheet-row-fields bag-edit-row">
                       <Field
-                        label={pt.sheet.fields.itemName}
+                        label={i18n.sheet.fields.itemName}
                         value={item.name}
                         onChange={(v) => updateBagItem(item.id, { name: v })}
                       />
                       <Field
-                        label={pt.sheet.fields.quantity}
+                        label={i18n.sheet.fields.quantity}
                         value={item.quantity}
                         onChange={(v) => updateBagItem(item.id, { quantity: v })}
                       />
                       <TextArea
-                        label={pt.sheet.fields.notes}
+                        label={i18n.sheet.fields.notes}
                         value={item.notes}
                         onChange={(v) => updateBagItem(item.id, { notes: v })}
                         rows={2}
@@ -857,12 +860,12 @@ export function BagPage({ onBack }: BagPageProps) {
                 <span className="bag-b-count">{filteredMagic.length}</span>
               </div>
 
-              <div className="bag-sort-bar" role="group" aria-label="Ordenar Itens Mágicos">
+              <div className="bag-sort-bar" role="group" aria-label={i18n.ui.sortMagicItems}>
                 <button
                   type="button"
                   onClick={() => setMagicSort('alpha')}
-                  title="Ordenar A-Z"
-                  aria-label="Ordenar A-Z"
+                  title={i18n.ui.sortAlpha}
+                  aria-label={i18n.ui.sortAlpha}
                   className={`bag-icon-btn bag-icon-btn--sm ${magicSort === 'alpha' ? 'is-active' : ''}`}
                 >
                   <SortAlphaIcon />
@@ -870,8 +873,8 @@ export function BagPage({ onBack }: BagPageProps) {
                 <button
                   type="button"
                   onClick={() => setMagicSort('rarity')}
-                  title="Ordenar por Raridade"
-                  aria-label="Ordenar por Raridade"
+                  title={i18n.ui.sortRarity}
+                  aria-label={i18n.ui.sortRarity}
                   className={`bag-icon-btn bag-icon-btn--sm ${magicSort === 'rarity' ? 'is-active' : ''}`}
                 >
                   <SortRarityIcon />
@@ -879,8 +882,8 @@ export function BagPage({ onBack }: BagPageProps) {
                 <button
                   type="button"
                   onClick={() => setMagicSort('player')}
-                  title="Ordenar por Jogador"
-                  aria-label="Ordenar por Jogador"
+                  title={i18n.ui.sortPlayer}
+                  aria-label={i18n.ui.sortPlayer}
                   className={`bag-icon-btn bag-icon-btn--sm ${magicSort === 'player' ? 'is-active' : ''}`}
                 >
                   <SortPlayerIcon />
@@ -895,10 +898,10 @@ export function BagPage({ onBack }: BagPageProps) {
                     key={row.key}
                     type="button"
                     onClick={() => setSelectedMagic(row)}
-                    title={`${row.name} (${row.rarityLabel})`}
+                    title={`${row.name} (${rarityName(row.rarity)})`}
                     className={`bag-v2-item bag-v2-item--magic bag-v2-item--slot bag-rarity--${row.rarity}`}
                   >
-                    <span className={`bag-rarity-dot bag-rarity-dot--${row.rarity}`} title={row.rarityLabel} />
+                    <span className={`bag-rarity-dot bag-rarity-dot--${row.rarity}`} title={rarityName(row.rarity)} />
                     <div className="bag-v2-item-main">
                       <span className="bag-v2-item-name">
                         {truncateItemLabel(row.name)}
@@ -922,12 +925,12 @@ export function BagPage({ onBack }: BagPageProps) {
                 <span className="bag-b-count">{filteredCommon.length}</span>
               </div>
 
-              <div className="bag-sort-bar" role="group" aria-label="Ordenar Itens Comuns">
+              <div className="bag-sort-bar" role="group" aria-label={i18n.ui.sortCommonItems}>
                 <button
                   type="button"
                   onClick={() => setCommonSort('alpha')}
-                  title="Ordenar A-Z"
-                  aria-label="Ordenar A-Z"
+                  title={i18n.ui.sortAlpha}
+                  aria-label={i18n.ui.sortAlpha}
                   className={`bag-icon-btn bag-icon-btn--sm ${commonSort === 'alpha' ? 'is-active' : ''}`}
                 >
                   <SortAlphaIcon />
@@ -935,8 +938,8 @@ export function BagPage({ onBack }: BagPageProps) {
                 <button
                   type="button"
                   onClick={() => setCommonSort('player')}
-                  title="Ordenar por Jogador (itens múltiplos no final)"
-                  aria-label="Ordenar por Jogador"
+                  title={i18n.ui.sortPlayerMulti}
+                  aria-label={i18n.ui.sortPlayer}
                   className={`bag-icon-btn bag-icon-btn--sm ${commonSort === 'player' ? 'is-active' : ''}`}
                 >
                   <SortPlayerIcon />

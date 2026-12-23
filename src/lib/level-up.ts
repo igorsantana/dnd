@@ -11,7 +11,7 @@ import {
   parseLevel,
   resolveFeatures,
 } from './class-features'
-import { pt } from '../i18n/pt'
+import { i18n } from '../i18n'
 
 export interface LevelUpPreview {
   profileId?: string
@@ -25,13 +25,13 @@ export interface LevelUpPreview {
 }
 
 function featureLabel(feature: ClassFeatureDef): string {
-  const labels = pt.features as Record<string, string>
+  const labels = i18n.features as Record<string, string>
   return labels[feature.labelKey] ?? feature.labelKey
 }
 
 function featureDetail(feature: ClassFeatureDef): string | undefined {
   if (!feature.detailKey) return undefined
-  const labels = pt.features as Record<string, string>
+  const labels = i18n.features as Record<string, string>
   return labels[feature.detailKey]
 }
 
@@ -63,7 +63,7 @@ export function buildLevelUpPreview(
     const prevMax = effectiveMaxChoices(feature, fromLevel)
     const nextMax = effectiveMaxChoices(feature, toLevel)
     if (nextMax > prevMax) {
-      additions.push(pt.levelUp.choiceSlotsExpanded(featureLabel(feature), nextMax))
+      additions.push(i18n.levelUp.choiceSlotsExpanded(featureLabel(feature), nextMax))
     }
   }
 
@@ -79,23 +79,23 @@ export function buildLevelUpPreview(
     })
 
   if (slotChanges.length > 0) {
-    additions.push(pt.levelUp.spellSlotsUpdated(slotChanges.join('\n')))
+    additions.push(i18n.levelUp.spellSlotsUpdated(slotChanges.join('\n')))
   }
 
   const oldProf = proficiencyBonusForLevel(fromLevel)
   const newProf = proficiencyBonusForLevel(toLevel)
   if (oldProf !== newProf) {
-    additions.push(pt.levelUp.proficiencyUpdated(newProf))
+    additions.push(i18n.levelUp.proficiencyUpdated(newProf))
   }
 
   const oldAttacks = getAttacksPerTurn(characterClass, fromLevel, subclassId)
   const newAttacks = getAttacksPerTurn(characterClass, toLevel, subclassId)
   if (oldAttacks !== newAttacks) {
-    additions.push(pt.levelUp.attacksUpdated(newAttacks))
+    additions.push(i18n.levelUp.attacksUpdated(newAttacks))
   }
 
   if (additions.length === 0) {
-    additions.push(pt.levelUp.noAutomaticChanges)
+    additions.push(i18n.levelUp.noAutomaticChanges)
   }
 
   return {

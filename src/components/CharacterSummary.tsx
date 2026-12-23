@@ -1,6 +1,13 @@
 import type { ReactNode } from 'react'
 import type { Character, ClassFeatures } from '../types/character'
-import { getProfileById, PLAYER_PROFILES, type CharacterClass, type SubclassId } from '../data/profiles'
+import {
+  getProfileById,
+  PLAYER_PROFILES,
+  playerNameLabel,
+  profileClassLabel,
+  type CharacterClass,
+  type SubclassId,
+} from '../data/profiles'
 import {
   bardicInspirationDie,
   bardicInspirationUses,
@@ -17,9 +24,16 @@ import {
 } from '../lib/class-features'
 import type { ClassFeatureDef } from '../data/class-features'
 import { proficiencyBonusForLevel } from '../data/spell-slots'
-import { isWarlockSpell } from '../lib/spells'
-import { effectiveSubclassId } from '../data/subclasses'
-import { pt } from '../i18n/pt'
+import { isWarlockSpell, schoolLabel, spellNameLabel } from '../lib/spells'
+import {
+  alignmentLabel,
+  backgroundLabel,
+  effectiveSubclassId,
+  raceLabel,
+  subclassDisplayLabel,
+} from '../data/subclasses'
+import { i18n, locale } from '../i18n'
+import { ABILITY_GROUPS } from '../lib/skills'
 import { PixelScrollList, SectionTitle } from './ui'
 import type { SnesColor } from '../lib/snes'
 
@@ -58,13 +72,13 @@ function SummaryField({ label, value }: { label: string; value: string }) {
 }
 
 function featureLabel(feature: ClassFeatureDef): string {
-  const labels = pt.features as Record<string, string>
+  const labels = i18n.features as Record<string, string>
   return labels[feature.labelKey] ?? feature.labelKey
 }
 
 function featureDetail(feature: ClassFeatureDef): string | undefined {
   if (!feature.detailKey) return undefined
-  const labels = pt.features as Record<string, string>
+  const labels = i18n.features as Record<string, string>
   return labels[feature.detailKey]
 }
 
@@ -95,7 +109,7 @@ function classFeatureRows(
   level: string,
   charisma?: string,
 ): { label: string; value: string }[] {
-  const t = pt.classes
+  const t = i18n.classes
   const rows: { label: string; value: string }[] = []
   const choices = features.choices ?? {}
   const ov = (id: string, computed: string) => features.statOverrides?.[id]?.trim() || computed
@@ -209,7 +223,7 @@ function classFeatureRows(
     if (feature.id === 'wholenessOfBody') {
       rows.push({
         label: featureLabel(feature),
-        value: ov(feature.id, `${parseLevel(level) * 3} PV`),
+        value: ov(feature.id, `${parseLevel(level) * 3} ${i18n.ui.hpShort}`),
       })
       continue
     }
@@ -270,14 +284,19 @@ function formatCurrency(c: Character['currency']): string {
 }
 
 export function CharacterSummary({ character }: { character: Character }) {
-  const t = pt.sheet
-  const tc = pt.classes
-  const ta = pt.admin
+  const t = i18n.sheet
+  const tc = i18n.classes
+  const ta = i18n.admin
   const { abilities } = character
   const { characterClass, subclassId } = resolveProfileClass(character)
+  const summaryProfile = character.profileId ? getProfileById(character.profileId) : undefined
+  const classText = summaryProfile ? profileClassLabel(summaryProfile) : character.class
 
   const warlockLevel = character.classLevels?.warlock ?? (character.profileId === 'antunes' ? 1 : 0)
   const hasWarlock = warlockLevel > 0
+  const subclassText =
+    (summaryProfile ? subclassDisplayLabel(character, summaryProfile, warlockLevel, true) : '') ||
+    character.subclass
   const classSpells = hasWarlock
     ? character.spells.filter((s) => !isWarlockSpell(s))
     : character.spells
@@ -313,37 +332,28 @@ export function CharacterSummary({ character }: { character: Character }) {
       <header className="admin-summary-header">
         <h2 className="snes-container-title text-white">{character.name}</h2>
         <p className="text-galaxy-color admin-summary-subtitle">
-          {character.playerName && `${character.playerName} · `}
-          {character.class}
-          {character.subclass && ` · ${character.subclass}`}
+          {character.playerName && `${playerNameLabel(character.playerName)} · `}
+          {classText}
+          {subclassText && ` · ${subclassText}`}
           {character.level && ` · ${t.fields.level} ${character.level}`}
         </p>
         <p className="text-galaxy-color admin-summary-updated">
-          {ta.updated} {new Date(character.updatedAt).toLocaleString('pt-BR')}
+          {ta.updated} {new Date(character.updatedAt).toLocaleString(locale())}
         </p>
       </header>
 
       <SummarySection title={t.identity}>
         <div className="admin-summary-grid">
-          <SummaryField label={t.fields.race} value={character.race} />
-          <SummaryField label={t.fields.subclass} value={character.subclass} />
-          <SummaryField label={t.fields.background} value={character.background} />
-          <SummaryField label={t.fields.alignment} value={character.alignment} />
+          <SummaryField label={t.fields.race} value={raceLabel(character.race)} />
+          <SummaryField label={t.fields.subclass} value={subclassText} />
+          <SummaryField label={t.fields.background} value={backgroundLabel(character.background)} />
+          <SummaryField label={t.fields.alignment} value={alignmentLabel(character.alignment)} />
         </div>
       </SummarySection>
 
       <SummarySection title={t.abilities}>
         <div className="admin-summary-abilities">
-          {(
-            [
-              ['FOR', abilities.strength],
-              ['DES', abilities.dexterity],
-              ['CON', abilities.constitution],
-              ['INT', abilities.intelligence],
-              ['SAB', abilities.wisdom],
-              ['CAR', abilities.charisma],
-            ] as const
-          ).map(([label, value]) => (
+          {ABILITY_GROUPS.map((group) => ({ label: group.short, value: abilities[group.key] })).map(({ label, value }) => (
             <div key={label} className="admin-summary-ability">
               <span className="admin-summary-ability-label">{label}</span>
               <span className="admin-summary-ability-value">{value || '—'}</span>
@@ -419,8 +429,8 @@ export function CharacterSummary({ character }: { character: Character }) {
           <ul className="admin-summary-list">
             {cantrips.map((s) => (
               <li key={s.id} className="admin-summary-list-item">
-                <span className="text-white">{s.name}</span>
-                <span className="text-galaxy-color">{s.school}</span>
+                <span className="text-white">{spellNameLabel(s)}</span>
+                <span className="text-galaxy-color">{schoolLabel(s.school)}</span>
                 {hasText(s.notes) && <span className="text-galaxy-color opacity-70">{s.notes}</span>}
               </li>
             ))}
@@ -437,11 +447,11 @@ export function CharacterSummary({ character }: { character: Character }) {
             {spells.map((s) => (
               <li key={s.id} className="admin-summary-list-item">
                 <span className="text-white">
-                  {s.name}
+                  {spellNameLabel(s)}
                   {hasText(s.level) && ` (${s.level})`}
                 </span>
                 <span className="text-galaxy-color">
-                  {[s.school, s.prepared ? tc.prepared : ''].filter(Boolean).join(' · ')}
+                  {[schoolLabel(s.school), s.prepared ? tc.prepared : ''].filter(Boolean).join(' · ')}
                 </span>
                 {hasText(s.notes) && <span className="text-galaxy-color opacity-70">{s.notes}</span>}
               </li>
@@ -460,8 +470,8 @@ export function CharacterSummary({ character }: { character: Character }) {
             <ul className="admin-summary-list">
               {warlockCantrips.map((s) => (
                 <li key={s.id} className="admin-summary-list-item">
-                  <span className="text-white">{s.name}</span>
-                  <span className="text-galaxy-color">{s.school}</span>
+                  <span className="text-white">{spellNameLabel(s)}</span>
+                  <span className="text-galaxy-color">{schoolLabel(s.school)}</span>
                   {hasText(s.notes) && <span className="text-galaxy-color opacity-70">{s.notes}</span>}
                 </li>
               ))}
@@ -481,10 +491,10 @@ export function CharacterSummary({ character }: { character: Character }) {
               {warlockLeveled.map((s) => (
                 <li key={s.id} className="admin-summary-list-item">
                   <span className="text-white">
-                    {s.name}
+                    {spellNameLabel(s)}
                     {hasText(s.level) && ` (${s.level})`}
                   </span>
-                  <span className="text-galaxy-color">{s.school}</span>
+                  <span className="text-galaxy-color">{schoolLabel(s.school)}</span>
                   {hasText(s.notes) && <span className="text-galaxy-color opacity-70">{s.notes}</span>}
                 </li>
               ))}

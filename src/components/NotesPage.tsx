@@ -5,7 +5,7 @@ import Image from '@tiptap/extension-image'
 import Link from '@tiptap/extension-link'
 import Placeholder from '@tiptap/extension-placeholder'
 import Underline from '@tiptap/extension-underline'
-import { pt } from '../i18n/pt'
+import { i18n, pick } from '../i18n'
 import {
   fetchPartyNotes,
   pushPartyNotes,
@@ -30,12 +30,6 @@ type SaveStatus = 'idle' | 'saving' | 'saved' | 'error' | 'offline'
 
 const SAVE_DEBOUNCE_MS = 1000
 const POLL_MS = 3500
-
-const INVISIBLE_INK_SECRETS = [
-  '🔮 SEGREDO DO MESTRE (Tinta Invisível): "O Elemental do Tempo deixou fragmentos sob a Caixa do Boi Feroz..."',
-  '🕯️ INSCRIÇÃO OCULTA: "Nem todas as elfas perdidas estão no plano material — procurem onde a fumaça da erva aponta."',
-  '👁️ RUNA ANTIGA: "Gwaeron sussurra que o próximo descanso longo exigirá mais do que hidromel."',
-]
 
 function emptyDoc(): PartyNotesDoc {
   return { v: 2, pages: [], updatedAt: '' }
@@ -66,7 +60,7 @@ function PixelPseudodragon({
       type="button"
       onClick={onPoke}
       className={`pseudodragon-pet ${awake ? 'is-awake' : ''}`}
-      title="Pseudodragão do Grimório (Clique para acordar!)"
+      title={i18n.ui.pseudodragonTitle}
     >
       <svg viewBox="0 0 28 20" width="38" height="28" shapeRendering="crispEdges" aria-hidden="true">
         <rect x="8" y="3" width="6" height="5" fill="#9d174d" />
@@ -124,7 +118,7 @@ function TavernCandleSvg() {
 }
 
 export function NotesPage({ onBack }: NotesPageProps) {
-  const t = pt.partyNotes
+  const t = i18n.partyNotes
   const [status, setStatus] = useState<SaveStatus>('idle')
   const [ready, setReady] = useState(false)
   const [doc, setDoc] = useState<PartyNotesDoc | null>(null)
@@ -309,7 +303,7 @@ export function NotesPage({ onBack }: NotesPageProps) {
 
   function addPage() {
     const n = (docRef.current?.pages.length ?? 0) + 1
-    const page = makePage(`Página ${n}`)
+    const page = makePage(pick(`Página ${n}`, `Page ${n}`))
     setDoc((prev) => ({ v: 2, pages: [...(prev?.pages ?? []), page], updatedAt: prev?.updatedAt ?? '' }))
     setActivePageId(page.id)
     if (editor) {
@@ -395,8 +389,8 @@ export function NotesPage({ onBack }: NotesPageProps) {
             type="button"
             onClick={() => setRevealLantern((v) => !v)}
             className={`bag-icon-btn ${revealLantern ? 'is-active' : ''}`}
-            title="Lanterna da Revelação (Revelar Tinta Invisível do Mestre)"
-            aria-label="Lanterna da Revelação"
+            title={i18n.ui.lanternTitle}
+            aria-label={i18n.ui.lanternLabel}
           >
             <LanternEyeIcon />
           </button>
@@ -409,8 +403,8 @@ export function NotesPage({ onBack }: NotesPageProps) {
             type="button"
             onClick={onBack}
             className="bag-icon-btn bag-icon-btn--danger"
-            title={pt.partyShared.back}
-            aria-label={pt.partyShared.back}
+            title={i18n.partyShared.back}
+            aria-label={i18n.partyShared.back}
           >
             <BackArrowIcon />
           </button>
@@ -420,7 +414,7 @@ export function NotesPage({ onBack }: NotesPageProps) {
       {revealLantern && (
         <div className="notes-invisible-ink-banner" role="status">
           <span>
-            {INVISIBLE_INK_SECRETS[(pages.findIndex((p) => p.id === activePageId) + 1) % INVISIBLE_INK_SECRETS.length]}
+            {i18n.ui.inkSecrets[(pages.findIndex((p) => p.id === activePageId) + 1) % i18n.ui.inkSecrets.length]}
           </span>
         </div>
       )}
@@ -442,7 +436,7 @@ export function NotesPage({ onBack }: NotesPageProps) {
         <aside className="bag-b-col bag-b-col--boi notes-chapters-col">
           <div className="bag-b-col-head">
             <div className="bag-b-title-group">
-              <h2 className="text-sunshine-color bag-b-col-title">📜 CAPÍTULOS</h2>
+              <h2 className="text-sunshine-color bag-b-col-title">📜 {i18n.ui.chapters}</h2>
               <span className="bag-b-count">{pages.length}</span>
             </div>
             <button

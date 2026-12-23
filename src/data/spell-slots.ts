@@ -1,5 +1,6 @@
 import type { CharacterClass } from './profiles'
 import type { SpellSlots } from '../types/character'
+import { pick } from '../i18n'
 
 /** Full caster (wizard/bard) PHB spell slots by character level. */
 const FULL_CASTER_SLOTS: Record<number, number[]> = {
@@ -84,6 +85,6 @@ export function spellSlotsForClassLevel(
 export function formatSpellSlotSummary(slots: SpellSlots): string {
   return Object.entries(slots)
     .sort(([a], [b]) => Number(a) - Number(b))
-    .map(([level, slot]) => `${level}º×${slot.total}`)
+    .map(([level, slot]) => `${pick(`${level}º`, `L${level}`)}×${slot.total}`)
     .join(' · ')
 }

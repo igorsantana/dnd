@@ -2,8 +2,14 @@ import { useMemo, useState } from 'react'
 import type { CharacterClass } from '../data/profiles'
 import type { Spell } from '../types/character'
 import type { SpellCatalogEntry } from '../types/spells'
-import { isWarlockCatalogEntry, isWarlockSpell, searchSpells } from '../lib/spells'
-import { pt } from '../i18n/pt'
+import {
+  catalogSpellName,
+  isWarlockCatalogEntry,
+  isWarlockSpell,
+  searchSpells,
+  spellNameLabel,
+} from '../lib/spells'
+import { i18n } from '../i18n'
 import { useSnesAccent } from '../contexts/SnesAccentContext'
 import { snesButtonClass } from '../lib/snes'
 import { AddButton, PixelScrollList } from './ui'
@@ -42,7 +48,7 @@ export function SpellPicker({
   const [query, setQuery] = useState('')
   const [isAdding, setIsAdding] = useState(false)
   const accent = useSnesAccent()
-  const t = pt.classes
+  const t = i18n.classes
   const searchId = cantripsOnly ? 'cantrip-search' : 'spell-search'
 
   const selectedIds = useMemo(
@@ -108,9 +114,9 @@ export function SpellPicker({
                   onClick={() => toggleSpell(entry)}
                   className={`snes-pill ${snesButtonClass(isWarlock ? 'ocean' : accent)} ${isSelected ? '' : 'snes-pill-muted'}`}
                 >
-                  {entry.name}
+                  {catalogSpellName(entry)}
                   {!cantripsOnly && entry.level > 0 && (
-                    <span className="opacity-70"> · {entry.level}º</span>
+                    <span className="opacity-70"> · {i18n.ui.ordinal(entry.level)}</span>
                   )}
                 </button>
               )
@@ -136,7 +142,7 @@ export function SpellPicker({
                       spell.prepared || !showPrepared ? '' : 'snes-pill-muted'
                     }`}
                   >
-                    {spell.name}
+                    {spellNameLabel(spell)}
                   </span>
                   <span className="spell-picker-chip-actions">
                     {showPrepared && (
@@ -179,7 +185,7 @@ export function SpellPicker({
             setIsAdding(false)
           }}
         >
-          [x] Cancelar
+          [x] {i18n.ui.cancel}
         </button>
       )}
     </div>

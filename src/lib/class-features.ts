@@ -2,6 +2,7 @@ import type { CharacterClass, SubclassId } from '../data/profiles'
 import {
   CLASS_FEATURE_CATALOG,
   FIGHTING_STYLES,
+  featureOptionText,
   type ClassFeatureDef,
   type FeatureOption,
 } from '../data/class-features'
@@ -121,8 +122,10 @@ export function resolveWarlockFeatures(
   return resolveFeatures('warlock', subclassId, level)
 }
 
+/** Option label in the active UI language (display only; stored values keep the PT label). */
 export function optionLabel(options: FeatureOption[] | undefined, id: string): string {
-  return options?.find((o) => o.id === id)?.label ?? id
+  const option = options?.find((o) => o.id === id)
+  return option ? featureOptionText(option) : id
 }
 
 export function choiceLabels(feature: ClassFeatureDef, selectedIds: string[]): string[] {

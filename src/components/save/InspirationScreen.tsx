@@ -4,6 +4,7 @@ import { DancingSkeleton } from './DancingSkeleton'
 import { FireballEffect } from './FireballEffect'
 import { MageCaster } from './MageCaster'
 import { PsychedelicWizard } from '../PsychedelicWizard'
+import { i18n } from '../../i18n'
 
 interface InspirationScreenProps {
   onBack: () => void
@@ -12,29 +13,21 @@ interface InspirationScreenProps {
 interface AchievementItem {
   icon: string
   schoolColor: string
-  text: string
   isNew?: boolean
 }
 
 const ACHIEVEMENTS: AchievementItem[] = [
-  { icon: '🏰', schoolColor: '#ffe066', text: 'visitaram 2 vilas' },
-  { icon: '🌀', schoolColor: '#c46bff', text: 'visitaram 1 plano diferente do material' },
-  { icon: '🌿', schoolColor: '#7dff65', text: 'fumaram 16.1kg de erva de halfling' },
-  { icon: '🍺', schoolColor: '#ffaa33', text: 'bebaram em mais de 6 localizações diferentes' },
-  { icon: '🧝', schoolColor: '#55f7ff', text: 'não encontraram as tão famosas elfas' },
-  { icon: '💀', schoolColor: '#ff4d6d', text: 'tiveram uma morte na pt' },
-  { icon: '⚡', schoolColor: '#ffe066', text: 'encontraram um deus' },
-  { icon: '🌿', schoolColor: '#55f7ff', text: 'pularam num portal místico de druida' },
-  { icon: '🔥', schoolColor: '#ff6600', text: 'mataram um mago lvl 8' },
-  { icon: '⏳', schoolColor: '#c46bff', text: 'mataram o elemental do tempo' },
-  { icon: '🪓', schoolColor: '#ffe066', text: 'mataram um gigante morto', isNew: true },
-]
-
-const WILD_MAGIC_SURGES = [
-  '⚡ SURTO DE MAGIA SELVAGEM (d100: 07): Você conjura Bola de Fogo centrada em si mesmo (mas só queima a erva de halfling)!',
-  '🦷 O BAÚ ERA UM MÍMICO! Ele tenta morder sua mão e cospe 3 moedas de cobre babadas!',
-  '🌀 SURTO DE MAGIA SELVAGEM (d100: 42): Você se transforma em um vaso de planta astral até o próximo turno!',
-  '🐑 SURTO DE MAGIA SELVAGEM (d100: 77): Todos a 9m brilham com Fogo das Fadas neon!',
+  { icon: '🏰', schoolColor: '#ffe066' },
+  { icon: '🌀', schoolColor: '#c46bff' },
+  { icon: '🌿', schoolColor: '#7dff65' },
+  { icon: '🍺', schoolColor: '#ffaa33' },
+  { icon: '🧝', schoolColor: '#55f7ff' },
+  { icon: '💀', schoolColor: '#ff4d6d' },
+  { icon: '⚡', schoolColor: '#ffe066' },
+  { icon: '🌿', schoolColor: '#55f7ff' },
+  { icon: '🔥', schoolColor: '#ff6600' },
+  { icon: '⏳', schoolColor: '#c46bff' },
+  { icon: '🪓', schoolColor: '#ffe066', isNew: true },
 ]
 
 function ArcaneSigilSvg({ className }: { className?: string }) {
@@ -123,7 +116,7 @@ function PixelMimicChest({
       type="button"
       onClick={onTrigger}
       className={`mimic-chest-btn ${chomping ? 'is-chomping' : ''}`}
-      title="Baú Suspeito (Clique por sua conta e risco!)"
+      title={i18n.recap.mimicTitle}
     >
       <svg viewBox="0 0 24 24" width="38" height="38" shapeRendering="crispEdges" aria-hidden="true">
         <g className="mimic-lid">
@@ -161,10 +154,11 @@ function PixelMimicChest({
 export function InspirationScreen({ onBack }: InspirationScreenProps) {
   const [mimicChomp, setMimicChomp] = useState(false)
   const [surgeIndex, setSurgeIndex] = useState<number | null>(null)
+  const t = i18n.recap
 
   function triggerMimicAndSurge() {
     setMimicChomp(true)
-    setSurgeIndex((prev) => ((prev ?? -1) + 1) % WILD_MAGIC_SURGES.length)
+    setSurgeIndex((prev) => ((prev ?? -1) + 1) % t.surges.length)
     setTimeout(() => setMimicChomp(false), 1400)
   }
 
@@ -178,10 +172,10 @@ export function InspirationScreen({ onBack }: InspirationScreenProps) {
           <img src="/sprites/recap-news.png" alt="" className="bag-header-sprite" />
           <div>
             <h1 className="snes-container-title has-galaxy-underline bag-v2-title">
-              BOLETIM DO BOI FEROZ
+              {t.title}
             </h1>
             <p className="sheet-v2-submeta text-ocean-color">
-              ✦ CRÔNICAS ARCANAS · SESSÃO #26 ✦
+              ✦ {t.subtitle} ✦
             </p>
           </div>
         </div>
@@ -196,8 +190,8 @@ export function InspirationScreen({ onBack }: InspirationScreenProps) {
             type="button"
             onClick={onBack}
             className="bag-icon-btn bag-icon-btn--danger"
-            title="Voltar aos perfis"
-            aria-label="Voltar aos perfis"
+            title={t.back}
+            aria-label={t.back}
           >
             <BackArrowIcon />
           </button>
@@ -206,7 +200,7 @@ export function InspirationScreen({ onBack }: InspirationScreenProps) {
 
       {surgeIndex !== null && (
         <div className="notes-invisible-ink-banner" role="status">
-          <span>{WILD_MAGIC_SURGES[surgeIndex]}</span>
+          <span>{t.surges[surgeIndex]}</span>
         </div>
       )}
 
@@ -214,20 +208,20 @@ export function InspirationScreen({ onBack }: InspirationScreenProps) {
       <div className="sheet-bento-grid-a">
         <section className="bag-b-col bag-b-col--boi">
           <div className="bag-b-col-head">
-            <h2 className="text-sunshine-color bag-b-col-title">🔮 PRÓXIMA SESSÃO #26</h2>
+            <h2 className="text-sunshine-color bag-b-col-title">🔮 {t.nextSession}</h2>
           </div>
           <DiscreteScrollBox variant="boi">
             <div className="recap-v2-card recap-v2-card--divination">
               <ArcaneSigilSvg className="recap-v2-sigil-bg" />
               <div className="recap-v2-session-rows">
                 <div className="bag-v2-item">
-                  <span className="bag-v2-qty-badge bag-v2-qty-badge--amber">📅 DATA</span>
-                  <span className="bag-v2-item-name">20/12 · Sessão 26</span>
+                  <span className="bag-v2-qty-badge bag-v2-qty-badge--amber">📅 {t.date}</span>
+                  <span className="bag-v2-item-name">{t.dateValue}</span>
                 </div>
                 <div className="bag-v2-item">
-                  <span className="bag-v2-qty-badge">🧭 ONDE PARARAM</span>
+                  <span className="bag-v2-qty-badge">🧭 {t.whereStopped}</span>
                   <span className="bag-v2-item-name" style={{ whiteSpace: 'normal' }}>
-                    Escada pra tribo ou pra caverna do gigante.
+                    {t.whereStoppedValue}
                   </span>
                 </div>
               </div>
@@ -237,7 +231,7 @@ export function InspirationScreen({ onBack }: InspirationScreenProps) {
 
         <section className="bag-b-col bag-b-col--magic">
           <div className="bag-b-col-head">
-            <h2 className="text-plumber-color bag-b-col-title">💀 MEMORIAL DA TAVERNA</h2>
+            <h2 className="text-plumber-color bag-b-col-title">💀 {t.memorial}</h2>
           </div>
           <DiscreteScrollBox variant="magic">
             <div className="recap-v2-card recap-v2-card--necromancy">
@@ -246,9 +240,9 @@ export function InspirationScreen({ onBack }: InspirationScreenProps) {
                 <DancingSkeleton className="inspiration-skeleton" flip delay={0.15} />
                 <DancingSkeleton className="inspiration-skeleton" delay={0.3} />
               </div>
-              <p className="text-plumber-color recap-v2-rip">† RIP TOURO GAY (2025–2026) †</p>
+              <p className="text-plumber-color recap-v2-rip">{t.rip}</p>
               <p className="text-nature-color recap-v2-rip-sub">
-                Margem norte do lago · (morreu pra bixo CR5 LOL)
+                {t.ripSub}
               </p>
             </div>
           </DiscreteScrollBox>
@@ -257,25 +251,25 @@ export function InspirationScreen({ onBack }: InspirationScreenProps) {
         <section className="bag-b-col bag-b-col--common">
           <div className="bag-b-col-head">
             <div className="bag-b-title-group">
-              <h2 className="text-ocean-color bag-b-col-title">✨ FEITOS DO GRUPO</h2>
+              <h2 className="text-ocean-color bag-b-col-title">✨ {t.feats}</h2>
               <span className="bag-b-count">{ACHIEVEMENTS.length}</span>
             </div>
           </div>
           <DiscreteScrollBox variant="common">
             <div className="bag-v2-list">
-              {ACHIEVEMENTS.map((item) => (
+              {ACHIEVEMENTS.map((item, index) => (
                 <div
-                  key={item.text}
+                  key={index}
                   className={`bag-v2-item ${item.isNew ? 'bag-v2-item--magic' : ''}`}
                   style={{ '--feat-color': item.schoolColor } as CSSProperties}
                 >
                   <span className="bag-v2-qty-badge" style={{ borderColor: item.schoolColor, color: item.schoolColor }}>
                     {item.icon}
                   </span>
-                  <span className="bag-v2-item-name" title={item.text}>
-                    {item.text}
+                  <span className="bag-v2-item-name" title={t.achievements[index]}>
+                    {t.achievements[index]}
                   </span>
-                  {item.isNew && <span className="bag-v2-qty-badge bag-v2-qty-badge--amber">NOVO</span>}
+                  {item.isNew && <span className="bag-v2-qty-badge bag-v2-qty-badge--amber">{t.newTag}</span>}
                 </div>
               ))}
             </div>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { FeatureOption } from '../data/class-features'
-import { pt } from '../i18n/pt'
+import { featureOptionText, type FeatureOption } from '../data/class-features'
+import { i18n } from '../i18n'
 import { useSnesAccent } from '../contexts/SnesAccentContext'
 import { snesButtonClass } from '../lib/snes'
 
@@ -35,7 +35,7 @@ export function ChoicePicker({
   const [draft, setDraft] = useState(customText)
   const [editing, setEditing] = useState(false)
   const accent = useSnesAccent()
-  const t = pt.features
+  const t = i18n.features
   const searchId = `choice-${label.replace(/\s+/g, '-').toLowerCase()}`
 
   const selectedSet = useMemo(() => new Set(selected), [selected])
@@ -58,6 +58,7 @@ export function ChoicePicker({
       if (o.id === customTextOptionId && customSelected) return false
       return (
         o.label.toLowerCase().includes(trimmedQuery) ||
+        (o.labelEn ?? '').toLowerCase().includes(trimmedQuery) ||
         o.id.toLowerCase().includes(trimmedQuery)
       )
     })
@@ -98,14 +99,14 @@ export function ChoicePicker({
   const chips = [
     ...selectedOptions.map((entry) => ({
       key: entry.id,
-      label: entry.label,
+      label: featureOptionText(entry),
       onRemove: () => remove(entry.id),
     })),
     ...(customSelected && customOption
       ? [
           {
             key: customOption.id,
-            label: `${customOption.label}: ${customText}`,
+            label: `${featureOptionText(customOption)}: ${customText}`,
             onRemove: clearCustomText,
           },
         ]
@@ -166,7 +167,7 @@ export function ChoicePicker({
                   disabled={atCap}
                   className={`snes-pill ${snesButtonClass(accent)} snes-pill-muted`}
                 >
-                  {entry.label}
+                  {featureOptionText(entry)}
                 </button>
               )
             }
@@ -177,7 +178,7 @@ export function ChoicePicker({
                 onClick={() => add(entry.id)}
                 className={`snes-pill ${snesButtonClass(accent)} snes-pill-muted`}
               >
-                {entry.label}
+                {featureOptionText(entry)}
               </button>
             )
           })}

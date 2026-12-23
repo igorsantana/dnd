@@ -19,8 +19,8 @@ import {
   getMagicItemCatalog,
 } from '../lib/magic-items'
 import type { MagicItemCatalogEntry } from '../data/magic-item-catalog'
-import { pt } from '../i18n/pt'
-import { getProfileById, PLAYER_PROFILES } from '../data/profiles'
+import { i18n } from '../i18n'
+import { getProfileById, PLAYER_PROFILES, playerNameLabel } from '../data/profiles'
 import { effectiveSubclassId } from '../data/subclasses'
 import {
   BackArrowIcon,
@@ -41,12 +41,6 @@ import { ConfirmModal } from './ConfirmModal'
 import { NotesPage } from './NotesPage'
 import { BagPage } from './BagPage'
 import { PsychedelicWizard } from './PsychedelicWizard'
-
-const DM_CURSES = [
-  '🎲 O MESTRE DECRETA: "Rolem Iniciativa! Um Cubo Gelatinoso caiu do teto da taverna!"',
-  '🪨 EVENTO ALEATÓRIO DO MESTRE: "Pedras caem... mas só acertam o chapéu do bardo!"',
-  '👁️ OLHO DE VECNA ATIVADO: "Todos os testes secretos de Percepção do grupo acabaram de falhar!"',
-]
 
 
 function normalizeCharacter(character: Character): Character {
@@ -109,7 +103,7 @@ function PixelGelatinousCube({
       type="button"
       onClick={onPoke}
       className={`gelatinous-cube-btn ${sliding ? 'is-sliding' : ''}`}
-      title="Cubo Gelatinoso do Mestre (Clique para invocar Maldição do DM!)"
+      title={i18n.ui.cubeTitle}
     >
       <svg viewBox="0 0 24 24" width="36" height="36" shapeRendering="crispEdges" aria-hidden="true">
         <rect x="3" y="4" width="18" height="16" fill="#06b6d4" fillOpacity="0.45" />
@@ -142,17 +136,26 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
   const [dmCurseIndex, setDmCurseIndex] = useState<number | null>(null)
   const [showDispenser, setShowDispenser] = useState(false)
 
-  const t = pt.admin
-  const lt = pt.levelUp
+  const t = i18n.admin
+  const lt = i18n.levelUp
   const cloudUnavailableText = import.meta.env.DEV ? t.cloudLocal : t.cloudOffline
   const grantCatalog = getMagicItemCatalog()
 
-  const filteredCatalog = grantCatalog.filter(
+  const catalogQuery = itemSearch.trim().toLowerCase()
+  const matchingCatalog = grantCatalog.filter(
     (entry) =>
-      !itemSearch.trim() ||
-      entry.name.toLowerCase().includes(itemSearch.trim().toLowerCase()) ||
-      entry.rarity.toLowerCase().includes(itemSearch.trim().toLowerCase()),
+      !catalogQuery ||
+      entry.name.toLowerCase().includes(catalogQuery) ||
+      entry.id.toLowerCase().includes(catalogQuery) ||
+      entry.rarity.toLowerCase().includes(catalogQuery),
   )
+  // Items the selected character already has sink to the end of the dispenser (shown greyed out).
+  const filteredCatalog = selected
+    ? [
+        ...matchingCatalog.filter((entry) => !characterHasCatalogItem(selected, entry.id)),
+        ...matchingCatalog.filter((entry) => characterHasCatalogItem(selected, entry.id)),
+      ]
+    : matchingCatalog
 
   useEffect(() => {
     if (!selected && characters.length > 0) {
@@ -178,7 +181,7 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
 
   function triggerDmCurse() {
     setCubeSliding(true)
-    setDmCurseIndex((prev) => ((prev ?? -1) + 1) % DM_CURSES.length)
+    setDmCurseIndex((prev) => ((prev ?? -1) + 1) % i18n.ui.dmCurses.length)
     setTimeout(() => setCubeSliding(false), 1500)
   }
 
@@ -367,7 +370,7 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
           title={t.cloudRefresh}
         >
           <SyncPixelIcon />
-          {labeled && <span>Sincronizar</span>}
+          {labeled && <span>{i18n.ui.sync}</span>}
         </button>
         <button
           type="button"
@@ -377,25 +380,25 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
           title={t.levelUpAll}
         >
           <LevelUpArrowIcon />
-          {labeled && <span>Todos → Nv.{nextLevel}</span>}
+          {labeled && <span>{i18n.ui.allToLevel(nextLevel)}</span>}
         </button>
         <button
           type="button"
           onClick={() => setSharedPage('notes')}
           className={`bag-icon-btn${extra}`}
-          title={pt.profiles.notesTile}
+          title={i18n.profiles.notesTile}
         >
           📜
-          {labeled && <span>{pt.profiles.notesTileBrand}</span>}
+          {labeled && <span>{i18n.profiles.notesTileBrand}</span>}
         </button>
         <button
           type="button"
           onClick={() => setSharedPage('bag')}
           className={`bag-icon-btn${extra}`}
-          title={pt.profiles.bagTile}
+          title={i18n.profiles.bagTile}
         >
           🎒
-          {labeled && <span>{pt.profiles.bagTileBrand}</span>}
+          {labeled && <span>{i18n.profiles.bagTileBrand}</span>}
         </button>
         <button
           type="button"
@@ -424,7 +427,7 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
           aria-pressed={dispenserOpen}
         >
           🎁
-          {labeled && <span>Dar item</span>}
+          {labeled && <span>{i18n.ui.giveItem}</span>}
         </button>
         {canToggleMechanics(character) && (
           <button
@@ -438,7 +441,7 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
           >
             {character.mechanicsUnlocked ? '🔓' : '🔒'}
             {labeled && (
-              <span>{character.mechanicsUnlocked ? 'Bloquear mecânicas' : 'Liberar mecânicas'}</span>
+              <span>{character.mechanicsUnlocked ? i18n.ui.lockMechanicsShort : i18n.ui.unlockMechanicsShort}</span>
             )}
           </button>
         )}
@@ -449,7 +452,7 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
           title={t.exportCharacter}
         >
           <DownloadPixelIcon />
-          {labeled && <span>Exportar</span>}
+          {labeled && <span>{i18n.ui.export}</span>}
         </button>
       </>
     )
@@ -461,7 +464,7 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
       <section className={`bag-b-col bag-b-col--magic admin-dispenser ${className}`}>
         <div className="bag-b-col-head">
           <div className="bag-b-title-group">
-            <h2 className="text-phantom-color bag-b-col-title">✨ DISPENSADOR · {selected.name}</h2>
+            <h2 className="text-phantom-color bag-b-col-title">✨ {i18n.ui.dispenser} · {selected.name}</h2>
             <span className="bag-b-count">{filteredCatalog.length}</span>
           </div>
           <div className="admin-dispenser-tools">
@@ -470,7 +473,7 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
                 type="search"
                 value={itemSearch}
                 onChange={(e) => setItemSearch(e.target.value)}
-                placeholder="Filtrar relíquia..."
+                placeholder={i18n.ui.filterRelic}
                 className="bag-search-input"
               />
             </div>
@@ -478,7 +481,7 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
               type="button"
               onClick={() => setShowDispenser(false)}
               className="bag-icon-btn bag-icon-btn--sm bag-icon-btn--danger"
-              title="Fechar dispensador"
+              title={i18n.ui.closeDispenser}
             >
               ✖
             </button>
@@ -489,7 +492,10 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
             {filteredCatalog.map((entry) => {
               const owned = characterHasCatalogItem(selected, entry.id)
               return (
-                <div key={entry.id} className="bag-v2-item bag-v2-item--magic">
+                <div
+                  key={entry.id}
+                  className={`bag-v2-item bag-v2-item--magic${owned ? ' admin-dispenser-item--owned' : ''}`}
+                >
                   <div className="bag-v2-item-main" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
                     <span className="bag-v2-item-name" title={entry.name}>
                       {entry.name}
@@ -530,13 +536,13 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
             <div className="dnd5e-title-stack">
               <div className="dnd5e-name-row">
                 <h1 className="snes-container-title bag-v2-title text-sunshine-color">{selected.name}</h1>
-                <span className="bag-v2-qty-badge bag-v2-qty-badge--amber">NV. {selected.level}</span>
-                <span className="bag-v2-qty-badge">PROF {selected.proficiencyBonus || '+3'}</span>
+                <span className="bag-v2-qty-badge bag-v2-qty-badge--amber">{i18n.ui.levelShort} {selected.level}</span>
+                <span className="bag-v2-qty-badge">{i18n.ui.profShort} {selected.proficiencyBonus || '+3'}</span>
                 {selected.playerName && (
-                  <span className="bag-v2-qty-badge">🎮 {selected.playerName}</span>
+                  <span className="bag-v2-qty-badge">🎮 {playerNameLabel(selected.playerName)}</span>
                 )}
                 {selected.mechanicsUnlocked && (
-                  <span className="bag-v2-qty-badge bag-v2-qty-badge--success">🔓 LIBERADO</span>
+                  <span className="bag-v2-qty-badge bag-v2-qty-badge--success">🔓 {i18n.ui.unlockedBadge}</span>
                 )}
               </div>
               {selectedCtx && <SheetIdentityPills ctx={selectedCtx} />}
@@ -564,9 +570,9 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
     return (
       <div className="admin-c2-layout">
         <div className="admin-c2-menu-wrap">
-          <nav className="admin-c2-menu" aria-label="Comandos do mestre">
+          <nav className="admin-c2-menu" aria-label={i18n.ui.dmCommands}>
             <div className="admin-c2-menu-group">
-              <span className="admin-c2-menu-title">▶ MESA</span>
+              <span className="admin-c2-menu-title">▶ {i18n.ui.table}</span>
               {renderTableCommands(true)}
             </div>
             {selected && (
@@ -579,7 +585,7 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
           {renderDispenser('admin-dispenser--drawer')}
         </div>
 
-        <nav className="admin-c2-tabs" aria-label="Personagens">
+        <nav className="admin-c2-tabs" aria-label={i18n.ui.characters}>
           {characters.map((character) => {
             const ctx = resolveSheetContext(character)
             const isSel = selected?.id === character.id
@@ -630,7 +636,7 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
       {(dmCurseIndex !== null || levelUpMessage || grantMessage) && (
         <div className="notes-invisible-ink-banner" role="status">
           <span>
-            {grantMessage ?? levelUpMessage ?? (dmCurseIndex !== null ? DM_CURSES[dmCurseIndex] : '')}
+            {grantMessage ?? levelUpMessage ?? (dmCurseIndex !== null ? i18n.ui.dmCurses[dmCurseIndex] : '')}
           </span>
         </div>
       )}

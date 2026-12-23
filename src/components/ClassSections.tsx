@@ -18,7 +18,7 @@ import {
   songOfRestDie,
 } from '../lib/class-features'
 import { proficiencyBonusForLevel } from '../data/spell-slots'
-import { pt } from '../i18n/pt'
+import { i18n } from '../i18n'
 import { SpellPicker } from './SpellPicker'
 import { ChoicePicker } from './ChoicePicker'
 import { Field, TextArea, CheckboxField, EditableValue, StatDisplay } from './ui'
@@ -66,13 +66,13 @@ const LEFT_COLUMN_FEATURE_IDS = new Set<string>([
 ])
 
 function featureLabel(feature: ClassFeatureDef): string {
-  const labels = pt.features as Record<string, string>
+  const labels = i18n.features as Record<string, string>
   return labels[feature.labelKey] ?? feature.labelKey
 }
 
 function featureDetail(feature: ClassFeatureDef): string | undefined {
   if (!feature.detailKey) return undefined
-  const labels = pt.features as Record<string, string>
+  const labels = i18n.features as Record<string, string>
   return labels[feature.detailKey]
 }
 
@@ -92,7 +92,7 @@ export function SpellcastingSections({
   | 'onUpdateSpellSlots'
   | 'onUpdateSpellcasting'
 >) {
-  const t = pt.classes
+  const t = i18n.classes
   if (!isCasterClass(characterClass)) return null
 
   const includeWarlock = warlockLevel > 0
@@ -124,13 +124,13 @@ export function SpellcastingSections({
           </div>
           <div className="dnd5e-spell-dc-row">
             <EditableValue
-              label="ATQ MÁGICO"
+              label={i18n.ui.spellAttackShort}
               value={character.spellAttackBonus}
               onChange={(value) => onUpdateSpellcasting('spellAttackBonus', value)}
               placeholder="+7"
             />
             <EditableValue
-              label="CD MAGIA"
+              label={i18n.ui.spellDcShort}
               value={character.spellSaveDC}
               onChange={(value) => onUpdateSpellcasting('spellSaveDC', value)}
               placeholder="15"
@@ -147,7 +147,7 @@ export function SpellcastingSections({
             {slotEntries.map(([level, slot]) => (
               <div key={level} className="dnd5e-slot-mini">
                 <EditableValue
-                  label={`${level}º NV`}
+                  label={i18n.ui.slotLevelLabel(level)}
                   value={slot.total}
                   onChange={(v) => updateSlotTotal(level, v)}
                   type="number"
@@ -217,7 +217,7 @@ export function ClassFeatureSection({
 > & {
   placement?: 'left' | 'main'
 }) {
-  const t = pt.classes
+  const t = i18n.classes
   const classLevel = classLevelForFeatures(character, characterClass)
   const allFeatures = resolveFeatures(characterClass, subclassId, classLevel)
   const filteredFeatures = allFeatures.filter((f) =>
@@ -300,7 +300,7 @@ export function ClassFeatureSection({
         return `+${Math.floor(prof / 2)}`
       }
       case 'tough':
-        return `+${classLevel * 2} PV`
+        return `+${classLevel * 2} ${i18n.ui.hpShort}`
       case 'sneakAttack':
         return sneakAttackDice(classLevel)
       case 'martialArts':
@@ -310,7 +310,7 @@ export function ClassFeatureSection({
       case 'unarmoredMovement':
         return monkUnarmoredMovementBonus(classLevel)
       case 'wholenessOfBody':
-        return `${classLevel * 3} PV`
+        return `${classLevel * 3} ${i18n.ui.hpShort}`
       default:
         return null
     }
@@ -418,7 +418,7 @@ export function ClassFeatureSection({
     return (
       <div className="dnd5e-subpanel dnd5e-left-features">
         <div className="sheet-bento-subhead">
-          <h3 className="dnd5e-section-header text-sunshine-color">⚡ DONS & TÉCNICAS</h3>
+          <h3 className="dnd5e-section-header text-sunshine-color">⚡ {i18n.ui.featuresHeader}</h3>
         </div>
         <div className="dnd5e-left-features-grid">
           {features.map((feature) => renderFeature(feature))}
@@ -479,7 +479,7 @@ export function ClassFeatureSection({
             value={character.classFeatures.warlockNotes ?? ''}
             onChange={(v) => updateFeature('warlockNotes', v)}
             rows={2}
-            placeholder="Invocações Místicas, Dádiva do Pacto, recursos do Patrono..."
+            placeholder={i18n.ui.warlockFeaturesPlaceholder}
           />
         </div>
       )}

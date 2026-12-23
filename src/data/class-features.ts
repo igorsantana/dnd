@@ -1,3 +1,4 @@
+import { pick } from '../i18n'
 import type { CharacterClass } from './profiles'
 import type { SubclassId } from './profiles'
 
@@ -5,7 +6,15 @@ export type FeatureKind = 'info' | 'value' | 'choice'
 
 export interface FeatureOption {
   id: string
+  /** Canonical Portuguese label (what gets stored). */
   label: string
+  /** English label for display when the UI language is EN. */
+  labelEn?: string
+}
+
+/** Option text in the active UI language. */
+export function featureOptionText(option: Pick<FeatureOption, 'label' | 'labelEn'>): string {
+  return pick(option.label, option.labelEn ?? option.label)
 }
 
 export interface ClassFeatureDef {
@@ -26,105 +35,105 @@ export interface ClassFeatureDef {
 }
 
 export const FIGHTING_STYLES: FeatureOption[] = [
-  { id: 'archery', label: 'Arqueiro' },
-  { id: 'defense', label: 'Defesa' },
-  { id: 'dueling', label: 'Duelista' },
-  { id: 'greatWeapon', label: 'Combate com Arma Grande' },
-  { id: 'protection', label: 'Proteção' },
-  { id: 'twoWeapon', label: 'Combate com Duas Armas' },
+  { id: 'archery', label: 'Arqueiro', labelEn: 'Archery' },
+  { id: 'defense', label: 'Defesa', labelEn: 'Defense' },
+  { id: 'dueling', label: 'Duelista', labelEn: 'Dueling' },
+  { id: 'greatWeapon', label: 'Combate com Arma Grande', labelEn: 'Great Weapon Fighting' },
+  { id: 'protection', label: 'Proteção', labelEn: 'Protection' },
+  { id: 'twoWeapon', label: 'Combate com Duas Armas', labelEn: 'Two-Weapon Fighting' },
 ]
 
 export const BARD_EXPERTISE_SKILLS: FeatureOption[] = [
-  { id: 'acrobatics', label: 'Acrobacia' },
-  { id: 'animalHandling', label: 'Adestrar Animais' },
-  { id: 'arcana', label: 'Arcanismo' },
-  { id: 'athletics', label: 'Atletismo' },
-  { id: 'deception', label: 'Enganação' },
-  { id: 'history', label: 'História' },
-  { id: 'insight', label: 'Intuição' },
-  { id: 'intimidation', label: 'Intimidação' },
-  { id: 'investigation', label: 'Investigação' },
-  { id: 'medicine', label: 'Medicina' },
-  { id: 'nature', label: 'Natureza' },
-  { id: 'perception', label: 'Percepção' },
-  { id: 'performance', label: 'Atuação' },
-  { id: 'persuasion', label: 'Persuasão' },
-  { id: 'religion', label: 'Religião' },
-  { id: 'sleightOfHand', label: 'Prestidigitação' },
-  { id: 'stealth', label: 'Furtividade' },
-  { id: 'survival', label: 'Sobrevivência' },
+  { id: 'acrobatics', label: 'Acrobacia', labelEn: 'Acrobatics' },
+  { id: 'animalHandling', label: 'Adestrar Animais', labelEn: 'Animal Handling' },
+  { id: 'arcana', label: 'Arcanismo', labelEn: 'Arcana' },
+  { id: 'athletics', label: 'Atletismo', labelEn: 'Athletics' },
+  { id: 'deception', label: 'Enganação', labelEn: 'Deception' },
+  { id: 'history', label: 'História', labelEn: 'History' },
+  { id: 'insight', label: 'Intuição', labelEn: 'Insight' },
+  { id: 'intimidation', label: 'Intimidação', labelEn: 'Intimidation' },
+  { id: 'investigation', label: 'Investigação', labelEn: 'Investigation' },
+  { id: 'medicine', label: 'Medicina', labelEn: 'Medicine' },
+  { id: 'nature', label: 'Natureza', labelEn: 'Nature' },
+  { id: 'perception', label: 'Percepção', labelEn: 'Perception' },
+  { id: 'performance', label: 'Atuação', labelEn: 'Performance' },
+  { id: 'persuasion', label: 'Persuasão', labelEn: 'Persuasion' },
+  { id: 'religion', label: 'Religião', labelEn: 'Religion' },
+  { id: 'sleightOfHand', label: 'Prestidigitação', labelEn: 'Sleight of Hand' },
+  { id: 'stealth', label: 'Furtividade', labelEn: 'Stealth' },
+  { id: 'survival', label: 'Sobrevivência', labelEn: 'Survival' },
 ]
 
 export const SAMURAI_BONUS: FeatureOption[] = [
-  { id: 'history', label: 'História' },
-  { id: 'insight', label: 'Intuição' },
-  { id: 'performance', label: 'Atuação' },
-  { id: 'persuasion', label: 'Persuasão' },
-  { id: 'language', label: 'Um idioma à escolha' },
+  { id: 'history', label: 'História', labelEn: 'History' },
+  { id: 'insight', label: 'Intuição', labelEn: 'Insight' },
+  { id: 'performance', label: 'Atuação', labelEn: 'Performance' },
+  { id: 'persuasion', label: 'Persuasão', labelEn: 'Persuasion' },
+  { id: 'language', label: 'Um idioma à escolha', labelEn: 'One language of your choice' },
 ]
 
 export const RANGER_FAVORED_ENEMIES: FeatureOption[] = [
-  { id: 'aberrations', label: 'Aberrações' },
-  { id: 'beasts', label: 'Feras' },
-  { id: 'celestials', label: 'Celestiais' },
-  { id: 'constructs', label: 'Constructos' },
-  { id: 'dragons', label: 'Dragões' },
-  { id: 'elementals', label: 'Elementais' },
-  { id: 'fey', label: 'Fadas' },
-  { id: 'fiends', label: 'Demônios/Diabos' },
-  { id: 'giants', label: 'Gigantes' },
-  { id: 'monstrosities', label: 'Monstruosidades' },
-  { id: 'oozes', label: 'Limos' },
-  { id: 'plants', label: 'Plantas' },
-  { id: 'undead', label: 'Mortos-vivos' },
-  { id: 'humanoids', label: 'Humanoides (duas raças)' },
+  { id: 'aberrations', label: 'Aberrações', labelEn: 'Aberrations' },
+  { id: 'beasts', label: 'Feras', labelEn: 'Beasts' },
+  { id: 'celestials', label: 'Celestiais', labelEn: 'Celestials' },
+  { id: 'constructs', label: 'Constructos', labelEn: 'Constructs' },
+  { id: 'dragons', label: 'Dragões', labelEn: 'Dragons' },
+  { id: 'elementals', label: 'Elementais', labelEn: 'Elementals' },
+  { id: 'fey', label: 'Fadas', labelEn: 'Fey' },
+  { id: 'fiends', label: 'Demônios/Diabos', labelEn: 'Fiends' },
+  { id: 'giants', label: 'Gigantes', labelEn: 'Giants' },
+  { id: 'monstrosities', label: 'Monstruosidades', labelEn: 'Monstrosities' },
+  { id: 'oozes', label: 'Limos', labelEn: 'Oozes' },
+  { id: 'plants', label: 'Plantas', labelEn: 'Plants' },
+  { id: 'undead', label: 'Mortos-vivos', labelEn: 'Undead' },
+  { id: 'humanoids', label: 'Humanoides (duas raças)', labelEn: 'Humanoids (two races)' },
 ]
 
 export const RANGER_TERRAINS: FeatureOption[] = [
-  { id: 'arctic', label: 'Ártico' },
-  { id: 'coast', label: 'Costa' },
-  { id: 'desert', label: 'Deserto' },
-  { id: 'forest', label: 'Floresta' },
-  { id: 'grassland', label: 'Planície' },
-  { id: 'mountain', label: 'Montanha' },
-  { id: 'swamp', label: 'Pântano' },
-  { id: 'underdark', label: 'Underdark' },
+  { id: 'arctic', label: 'Ártico', labelEn: 'Arctic' },
+  { id: 'coast', label: 'Costa', labelEn: 'Coast' },
+  { id: 'desert', label: 'Deserto', labelEn: 'Desert' },
+  { id: 'forest', label: 'Floresta', labelEn: 'Forest' },
+  { id: 'grassland', label: 'Planície', labelEn: 'Grassland' },
+  { id: 'mountain', label: 'Montanha', labelEn: 'Mountain' },
+  { id: 'swamp', label: 'Pântano', labelEn: 'Swamp' },
+  { id: 'underdark', label: 'Underdark', labelEn: 'Underdark' },
 ]
 
 export const BATTLE_MASTER_MANEUVERS: FeatureOption[] = [
-  { id: 'commandersStrike', label: 'Ataque do Comandante' },
-  { id: 'disarmingAttack', label: 'Ataque Desarmador' },
-  { id: 'distractingStrike', label: 'Golpe Distrativo' },
-  { id: 'evasiveFootwork', label: 'Pés Evasivos' },
-  { id: 'feintingAttack', label: 'Ataque Fintado' },
-  { id: 'goadingAttack', label: 'Ataque Provocador' },
-  { id: 'lungingAttack', label: 'Ataque Avançado' },
-  { id: 'maneuveringAttack', label: 'Ataque de Manobra' },
-  { id: 'menacingAttack', label: 'Ataque Amedrontador' },
-  { id: 'parry', label: 'Aparar' },
-  { id: 'precisionAttack', label: 'Ataque Preciso' },
-  { id: 'pushingAttack', label: 'Ataque Empurrão' },
-  { id: 'rally', label: 'Reagrupar' },
-  { id: 'riposte', label: 'Ripostar' },
-  { id: 'sweepingAttack', label: 'Ataque Amplificado' },
-  { id: 'tripAttack', label: 'Ataque de Queda' },
+  { id: 'commandersStrike', label: 'Ataque do Comandante', labelEn: "Commander's Strike" },
+  { id: 'disarmingAttack', label: 'Ataque Desarmador', labelEn: 'Disarming Attack' },
+  { id: 'distractingStrike', label: 'Golpe Distrativo', labelEn: 'Distracting Strike' },
+  { id: 'evasiveFootwork', label: 'Pés Evasivos', labelEn: 'Evasive Footwork' },
+  { id: 'feintingAttack', label: 'Ataque Fintado', labelEn: 'Feinting Attack' },
+  { id: 'goadingAttack', label: 'Ataque Provocador', labelEn: 'Goading Attack' },
+  { id: 'lungingAttack', label: 'Ataque Avançado', labelEn: 'Lunging Attack' },
+  { id: 'maneuveringAttack', label: 'Ataque de Manobra', labelEn: 'Maneuvering Attack' },
+  { id: 'menacingAttack', label: 'Ataque Amedrontador', labelEn: 'Menacing Attack' },
+  { id: 'parry', label: 'Aparar', labelEn: 'Parry' },
+  { id: 'precisionAttack', label: 'Ataque Preciso', labelEn: 'Precision Attack' },
+  { id: 'pushingAttack', label: 'Ataque Empurrão', labelEn: 'Pushing Attack' },
+  { id: 'rally', label: 'Reagrupar', labelEn: 'Rally' },
+  { id: 'riposte', label: 'Ripostar', labelEn: 'Riposte' },
+  { id: 'sweepingAttack', label: 'Ataque Amplificado', labelEn: 'Sweeping Attack' },
+  { id: 'tripAttack', label: 'Ataque de Queda', labelEn: 'Trip Attack' },
 ]
 
 export const ROGUE_EXPERTISE_SKILLS: FeatureOption[] = [
   ...BARD_EXPERTISE_SKILLS,
-  { id: 'thievesTools', label: 'Ferramentas de Ladrão' },
+  { id: 'thievesTools', label: 'Ferramentas de Ladrão', labelEn: "Thieves' Tools" },
 ]
 
 export const HUNTERS_PREY: FeatureOption[] = [
-  { id: 'colossusSlayer', label: 'Matador de Colossos' },
-  { id: 'giantKiller', label: 'Matador de Gigantes' },
-  { id: 'hordeBreaker', label: 'Destruidor de Hordas' },
+  { id: 'colossusSlayer', label: 'Matador de Colossos', labelEn: 'Colossus Slayer' },
+  { id: 'giantKiller', label: 'Matador de Gigantes', labelEn: 'Giant Killer' },
+  { id: 'hordeBreaker', label: 'Destruidor de Hordas', labelEn: 'Horde Breaker' },
 ]
 
 export const DEFENSIVE_TACTICS: FeatureOption[] = [
-  { id: 'escapeTheHorde', label: 'Fuga da Horda' },
-  { id: 'multiattackDefense', label: 'Defesa contra Multiataques' },
-  { id: 'steelWill', label: 'Vontade de Aço' },
+  { id: 'escapeTheHorde', label: 'Fuga da Horda', labelEn: 'Escape the Horde' },
+  { id: 'multiattackDefense', label: 'Defesa contra Multiataques', labelEn: 'Multiattack Defense' },
+  { id: 'steelWill', label: 'Vontade de Aço', labelEn: 'Steel Will' },
 ]
 
 function info(

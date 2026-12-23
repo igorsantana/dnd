@@ -1,3 +1,4 @@
+import { pick } from '../i18n'
 import { CLASS_FEATURE_CATALOG } from '../data/class-features'
 import type { CharacterClass, SubclassId } from '../data/profiles'
 import { proficiencyBonusForLevel } from '../data/spell-slots'
@@ -49,76 +50,78 @@ export interface AbilityGroupMeta {
   skills: { id: SkillId; label: string }[]
 }
 
+type Pair = readonly [string, string]
+
+function group(
+  key: AbilityKey,
+  short: Pair,
+  full: Pair,
+  skills: ReadonlyArray<readonly [SkillId, string, string]>,
+): AbilityGroupMeta {
+  return {
+    key,
+    get short() {
+      return pick(short[0], short[1])
+    },
+    get full() {
+      return pick(full[0], full[1])
+    },
+    skills: skills.map(([id, pt, en]) => ({
+      id,
+      get label() {
+        return pick(pt, en)
+      },
+    })),
+  }
+}
+
+/** Labels are getters so they follow the active UI language at render time. */
 export const ABILITY_GROUPS: AbilityGroupMeta[] = [
-  {
-    key: 'strength',
-    short: 'FOR',
-    full: 'Força',
-    skills: [{ id: 'athletics', label: 'Atletismo' }],
-  },
-  {
-    key: 'dexterity',
-    short: 'DES',
-    full: 'Destreza',
-    skills: [
-      { id: 'acrobatics', label: 'Acrobacia' },
-      { id: 'stealth', label: 'Furtividade' },
-      { id: 'sleightOfHand', label: 'Prestidigitação' },
-    ],
-  },
-  {
-    key: 'constitution',
-    short: 'CON',
-    full: 'Constituição',
-    skills: [],
-  },
-  {
-    key: 'intelligence',
-    short: 'INT',
-    full: 'Inteligência',
-    skills: [
-      { id: 'arcana', label: 'Arcanismo' },
-      { id: 'history', label: 'História' },
-      { id: 'investigation', label: 'Investigação' },
-      { id: 'nature', label: 'Natureza' },
-      { id: 'religion', label: 'Religião' },
-    ],
-  },
-  {
-    key: 'wisdom',
-    short: 'SAB',
-    full: 'Sabedoria',
-    skills: [
-      { id: 'insight', label: 'Intuição' },
-      { id: 'animalHandling', label: 'Lidar c/ Animais' },
-      { id: 'medicine', label: 'Medicina' },
-      { id: 'perception', label: 'Percepção' },
-      { id: 'survival', label: 'Sobrevivência' },
-    ],
-  },
-  {
-    key: 'charisma',
-    short: 'CAR',
-    full: 'Carisma',
-    skills: [
-      { id: 'performance', label: 'Atuação' },
-      { id: 'deception', label: 'Enganação' },
-      { id: 'intimidation', label: 'Intimidação' },
-      { id: 'persuasion', label: 'Persuasão' },
-    ],
-  },
+  group('strength', ['FOR', 'STR'], ['Força', 'Strength'], [['athletics', 'Atletismo', 'Athletics']]),
+  group('dexterity', ['DES', 'DEX'], ['Destreza', 'Dexterity'], [
+    ['acrobatics', 'Acrobacia', 'Acrobatics'],
+    ['stealth', 'Furtividade', 'Stealth'],
+    ['sleightOfHand', 'Prestidigitação', 'Sleight of Hand'],
+  ]),
+  group('constitution', ['CON', 'CON'], ['Constituição', 'Constitution'], []),
+  group('intelligence', ['INT', 'INT'], ['Inteligência', 'Intelligence'], [
+    ['arcana', 'Arcanismo', 'Arcana'],
+    ['history', 'História', 'History'],
+    ['investigation', 'Investigação', 'Investigation'],
+    ['nature', 'Natureza', 'Nature'],
+    ['religion', 'Religião', 'Religion'],
+  ]),
+  group('wisdom', ['SAB', 'WIS'], ['Sabedoria', 'Wisdom'], [
+    ['insight', 'Intuição', 'Insight'],
+    ['animalHandling', 'Lidar c/ Animais', 'Animal Handling'],
+    ['medicine', 'Medicina', 'Medicine'],
+    ['perception', 'Percepção', 'Perception'],
+    ['survival', 'Sobrevivência', 'Survival'],
+  ]),
+  group('charisma', ['CAR', 'CHA'], ['Carisma', 'Charisma'], [
+    ['performance', 'Atuação', 'Performance'],
+    ['deception', 'Enganação', 'Deception'],
+    ['intimidation', 'Intimidação', 'Intimidation'],
+    ['persuasion', 'Persuasão', 'Persuasion'],
+  ]),
 ]
 
-const SKILL_BY_ID: Record<SkillId, { label: string; ability: AbilityKey; abilityShort: string }> =
-  Object.fromEntries(
-    ABILITY_GROUPS.flatMap((group) =>
-      group.skills.map((s) => [
-        s.id,
-        { label: s.label, ability: group.key, abilityShort: group.short },
-      ]),
-    ),
-  ) as Record<SkillId, { label: string; ability: AbilityKey; abilityShort: string }>
-
+const SKILL_BY_ID = Object.fromEntries(
+  ABILITY_GROUPS.flatMap((g) =>
+    g.skills.map((s) => [
+      s.id,
+      {
+        get label() {
+          return s.label
+        },
+        ability: g.key,
+        get abilityShort() {
+          return g.short
+        },
+      },
+    ]),
+  ),
+) as Record<SkillId, { readonly label: string; ability: AbilityKey; readonly abilityShort: string }>
 const SKILL_ID_SET = new Set<string>(Object.keys(SKILL_BY_ID))
 
 export function isSkillId(value: string): value is SkillId {
@@ -196,11 +199,11 @@ export function computeSaveBonus(
   const proficient = isSaveProficient(character, characterClass, subclassId, ability)
   const total = mod + (proficient ? prof : 0)
   const parts = [`${formatSigned(mod)} ${abilityShort}`]
-  if (proficient) parts.push(`${formatSigned(prof)} Proficiência`)
+  if (proficient) parts.push(`${formatSigned(prof)} ${pick('Proficiência', 'Proficiency')}`)
   return {
     total,
     proficient,
-    tooltip: `${parts.join(' ')} = ${formatSigned(total)} · Clique para alternar proficiência`,
+    tooltip: `${parts.join(' ')} = ${formatSigned(total)} · ${pick('Clique para alternar proficiência', 'Click to toggle proficiency')}`,
   }
 }
 
@@ -295,10 +298,10 @@ export function computeSkillBonus(
 
   if (level === 2) {
     profAdd = prof * 2
-    parts.push(`${formatSigned(profAdd)} Especialização`)
+    parts.push(`${formatSigned(profAdd)} ${pick('Especialização', 'Expertise')}`)
   } else if (level === 1) {
     profAdd = prof
-    parts.push(`${formatSigned(profAdd)} Proficiência`)
+    parts.push(`${formatSigned(profAdd)} ${pick('Proficiência', 'Proficiency')}`)
   } else {
     const jackBonus = bardLevel >= 2 ? Math.floor(prof / 2) : 0
     const athleteApplies =
@@ -310,10 +313,10 @@ export function computeSkillBonus(
 
     if (athleteBonus > jackBonus && athleteBonus > 0) {
       passiveBonus = athleteBonus
-      parts.push(`${formatSigned(passiveBonus)} Atleta Notável`)
+      parts.push(`${formatSigned(passiveBonus)} ${pick('Atleta Notável', 'Remarkable Athlete')}`)
     } else if (jackBonus > 0) {
       passiveBonus = jackBonus
-      parts.push(`${formatSigned(passiveBonus)} Versatilidade`)
+      parts.push(`${formatSigned(passiveBonus)} ${pick('Versatilidade', 'Jack of All Trades')}`)
     }
   }
 
@@ -327,7 +330,7 @@ export function computeSkillBonus(
     const wisMod = abilityModifier(character.abilities.wisdom)
     if (wisMod !== 0) {
       extraAdd = wisMod
-      parts.push(`${formatSigned(wisMod)} Cortesão Elegante`)
+      parts.push(`${formatSigned(wisMod)} ${pick('Cortesão Elegante', 'Elegant Courtier')}`)
     }
   }
 
@@ -336,7 +339,7 @@ export function computeSkillBonus(
     total,
     level,
     passiveBonus,
-    tooltip: `${meta.label}: ${parts.join(' ')} = ${formatSigned(total)} · Clique: sem prof. → proficiente → especialização`,
+    tooltip: `${meta.label}: ${parts.join(' ')} = ${formatSigned(total)} · ${pick('Clique: sem prof. → proficiente → especialização', 'Click: none → proficient → expertise')}`,
   }
 }
 

@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Attack, Character, InventoryItem, MagicItem } from '../types/character'
 import { createEmptyCharacter, createGuestCharacterPreset, mergeCharacterDefaults } from '../types/character'
-import { getProfileById, type CharacterClass, type PlayerProfile } from '../data/profiles'
+import { getProfileById, profileClassLabel, type CharacterClass, type PlayerProfile } from '../data/profiles'
 import {
-  ALIGNMENTS,
-  BACKGROUNDS,
-  RACES,
   SUBCLASS_MIN_LEVEL,
   SUBCLASS_OPTIONS,
+  alignmentOptions,
+  backgroundLabel,
+  backgroundOptions,
   effectiveSubclassId,
   normalizeAlignment,
+  raceLabel,
+  raceOptions,
   subclassOptionLabel,
 } from '../data/subclasses'
 import { classLevelForFeatures } from '../lib/class-features'
@@ -30,7 +32,7 @@ import {
 } from '../lib/remote-storage'
 import { getSessionProfile, setSessionProfile, clearSessionProfile } from '../lib/auth'
 import { isCasterClass } from '../lib/classes'
-import { pt } from '../i18n/pt'
+import { i18n, pick } from '../i18n'
 import { ProfilePicker, type SharedPageId } from './ProfilePicker'
 import { NotesPage } from './NotesPage'
 import { BagPage } from './BagPage'
@@ -57,12 +59,12 @@ import { profileToSnesColor, snesTextClass } from '../lib/snes'
 import { getActiveNoticeForProfile, getNoticeFromCharacter, dismissLevelUpNoticeForProfile } from '../lib/level-up-store'
 import { PsychedelicWizard } from './PsychedelicWizard'
 
-const COIN_FIELDS: { key: keyof Character['currency']; label: string; color: string }[] = [
-  { key: 'copper', label: 'PC', color: '#d97706' },
-  { key: 'silver', label: 'PP', color: '#94a3b8' },
-  { key: 'electrum', label: 'PE', color: '#38bdf8' },
-  { key: 'gold', label: 'PO', color: '#facc15' },
-  { key: 'platinum', label: 'PL', color: '#e2e8f0' },
+const COIN_FIELDS: { key: keyof Character['currency']; label: string; labelEn: string; color: string }[] = [
+  { key: 'copper', label: 'PC', labelEn: 'CP', color: '#d97706' },
+  { key: 'silver', label: 'PP', labelEn: 'SP', color: '#94a3b8' },
+  { key: 'electrum', label: 'PE', labelEn: 'EP', color: '#38bdf8' },
+  { key: 'gold', label: 'PO', labelEn: 'GP', color: '#facc15' },
+  { key: 'platinum', label: 'PL', labelEn: 'PP', color: '#e2e8f0' },
 ]
 
 function calcModifierNum(scoreStr: string): number {
@@ -157,10 +159,10 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
   const loadGeneration = useRef(0)
 
   const profile = profileId ? getProfileById(profileId) : undefined
-  const t = pt.sheet
+  const t = i18n.sheet
   const cloudUnavailableText = import.meta.env.DEV
-    ? pt.admin.cloudLocal
-    : pt.admin.cloudOffline
+    ? i18n.admin.cloudLocal
+    : i18n.admin.cloudOffline
   const snesColor = profile ? profileToSnesColor(profile.id) : 'galaxy'
   const warlockLevel = character.classLevels?.warlock ?? (profile?.id === 'antunes' ? 1 : 0)
 
@@ -378,7 +380,7 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
   if (loadingProfile) {
     return (
       <div className="app-shell min-h-screen flex items-center justify-center">
-        <p className="text-galaxy-color">{pt.admin.cloudLoading}</p>
+        <p className="text-galaxy-color">{i18n.admin.cloudLoading}</p>
       </div>
     )
   }
@@ -514,22 +516,22 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
                   )}
                 </h1>
                 <span className="bag-v2-qty-badge bag-v2-qty-badge--amber">
-                  NV. {character.level}
+                  {i18n.ui.levelShort} {character.level}
                 </span>
                 <span className="bag-v2-qty-badge">
-                  PROF {character.proficiencyBonus || '+3'}
+                  {i18n.ui.profShort} {character.proficiencyBonus || '+3'}
                 </span>
               </div>
               <div className="dnd5e-Identity-pills">
                 <label className="dnd5e-inline-pill is-locked" title={t.lockedClass}>
-                  <span>CLASSE:</span>
-                  <input type="text" value={character.class} readOnly />
+                  <span>{i18n.ui.classPill}:</span>
+                  <input type="text" value={profileClassLabel(profile)} readOnly />
                 </label>
                 <div
                   className={`dnd5e-inline-pill ${canEditMechanics ? '' : 'is-locked'}`}
                   title={canEditMechanics ? undefined : lockedTitle}
                 >
-                  <span>SUBCLASSE{canEditMechanics ? '' : ' 🔒'}:</span>
+                  <span>{i18n.ui.subclassPill}{canEditMechanics ? '' : ' 🔒'}:</span>
                   {subclassPickers.map(({ cls, level, value }, index) => {
                     const minLevel = SUBCLASS_MIN_LEVEL[cls]
                     const tooLow = level < minLevel
@@ -538,13 +540,13 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
                         {index > 0 && <span className="dnd5e-pill-sep">·</span>}
                         <PillSelect
                           value={value}
-                          ariaLabel={`Subclasse (${cls})`}
+                          ariaLabel={i18n.ui.subclassAria(cls)}
                           disabled={!canEditMechanics || tooLow}
                           title={tooLow ? t.subclassAtLevel(minLevel) : undefined}
                           onChange={(next) => changeSubclass(cls, next)}
                           options={[
                             { value: '', label: '—' },
-                            ...SUBCLASS_OPTIONS[cls].map((o) => ({ value: o.id, label: o.label })),
+                            ...SUBCLASS_OPTIONS[cls].map((o) => ({ value: o.id, label: pick(o.label, o.labelEn) })),
                           ]}
                         />
                       </span>
@@ -555,43 +557,43 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
                   className={`dnd5e-inline-pill ${canEditMechanics ? '' : 'is-locked'}`}
                   title={canEditMechanics ? undefined : lockedTitle}
                 >
-                  <span>RAÇA{canEditMechanics ? '' : ' 🔒'}:</span>
+                  <span>{i18n.ui.racePill}{canEditMechanics ? '' : ' 🔒'}:</span>
                   <PillTypeahead
-                    value={character.race}
-                    options={RACES}
+                    value={raceLabel(character.race)}
+                    options={raceOptions()}
                     onChange={(v) => update('race', v)}
                     readOnly={!canEditMechanics}
                     placeholder="—"
-                    ariaLabel="Raça"
+                    ariaLabel={i18n.ui.raceAria}
                   />
                 </label>
                 <label
                   className={`dnd5e-inline-pill ${canEditMechanics ? '' : 'is-locked'}`}
                   title={canEditMechanics ? undefined : lockedTitle}
                 >
-                  <span>ANTECEDENTE{canEditMechanics ? '' : ' 🔒'}:</span>
+                  <span>{i18n.ui.backgroundPill}{canEditMechanics ? '' : ' 🔒'}:</span>
                   <PillTypeahead
-                    value={character.background}
-                    options={BACKGROUNDS}
+                    value={backgroundLabel(character.background)}
+                    options={backgroundOptions()}
                     onChange={(v) => update('background', v)}
                     readOnly={!canEditMechanics}
                     placeholder="—"
-                    ariaLabel="Antecedente"
+                    ariaLabel={i18n.ui.backgroundAria}
                   />
                 </label>
                 <label
                   className={`dnd5e-inline-pill ${canEditMechanics ? '' : 'is-locked'}`}
                   title={canEditMechanics ? undefined : lockedTitle}
                 >
-                  <span>ALINHAMENTO{canEditMechanics ? '' : ' 🔒'}:</span>
+                  <span>{i18n.ui.alignmentPill}{canEditMechanics ? '' : ' 🔒'}:</span>
                   <PillSelect
                     value={normalizeAlignment(character.alignment)}
-                    ariaLabel="Alinhamento"
+                    ariaLabel={i18n.ui.alignmentAria}
                     disabled={!canEditMechanics}
                     onChange={(v) => update('alignment', v)}
                     options={[
                       { value: '', label: '—' },
-                      ...ALIGNMENTS.map((a) => ({ value: a, label: a })),
+                      ...alignmentOptions(),
                     ]}
                   />
                 </label>
@@ -616,7 +618,7 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
               type="button"
               onClick={backToPicker}
               className="bag-icon-btn bag-icon-btn--danger"
-              title={pt.partyShared.back}
+              title={i18n.partyShared.back}
             >
               <BackArrowIcon />
             </button>
@@ -631,7 +633,7 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
             <section className="bag-b-col bag-b-col--boi">
               <div className="bag-b-col-head">
                 <h2 className="text-sunshine-color bag-b-col-title">
-                  🎲 ATRIBUTOS & PERÍCIAS
+                  🎲 {i18n.ui.abilitiesAndSkills}
                 </h2>
               </div>
               <DiscreteScrollBox variant="boi">
@@ -658,7 +660,7 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
                               value={character.abilities[key]}
                               onChange={(e) => updateAbility(key, e.target.value)}
                               className="dnd5e-stat-oval-score"
-                              aria-label={`Valor de ${full}`}
+                              aria-label={i18n.ui.abilityValueAria(full)}
                             />
                           </div>
                           <div className="dnd5e-grouped-skills">
@@ -675,10 +677,10 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
                                 )
                               }
                               className={`dnd5e-skill-chip is-save${save.proficient ? ' is-proficient' : ''}`}
-                              title={`Salvaguarda de ${full}: ${save.tooltip}`}
+                              title={i18n.ui.saveTitle(full, save.tooltip)}
                               aria-pressed={save.proficient}
                             >
-                              <span>{save.proficient ? '●' : '○'} Salvaguarda</span>
+                              <span>{save.proficient ? '◆' : '◇'} {i18n.ui.saveWord}</span>
                               <strong>{formatSigned(save.total)}</strong>
                             </button>
                             {skills.map((skill) => {
@@ -747,7 +749,7 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
               {/* Compact 4-up Combat Vitals Strip (CA, Iniciativa, Desloc., PV) */}
               <div className="dnd5e-combat-strip-4">
                 <label className="dnd5e-shield-badge">
-                  <span className="dnd5e-badge-kicker">🛡️ CA</span>
+                  <span className="dnd5e-badge-kicker">🛡️ {i18n.ui.acShort}</span>
                   <input
                     type="number"
                     value={character.armorClass}
@@ -756,7 +758,7 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
                   />
                 </label>
                 <label className="dnd5e-shield-badge">
-                  <span className="dnd5e-badge-kicker">⚡ INIC.</span>
+                  <span className="dnd5e-badge-kicker">⚡ {i18n.ui.initShort}</span>
                   <input
                     type="text"
                     value={character.initiative}
@@ -765,7 +767,7 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
                   />
                 </label>
                 <label className="dnd5e-shield-badge">
-                  <span className="dnd5e-badge-kicker">🥾 DESLOC.</span>
+                  <span className="dnd5e-badge-kicker">🥾 {i18n.ui.speedShort}</span>
                   <input
                     type="text"
                     value={character.speed}
@@ -777,7 +779,7 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
                   <div className="dnd5e-hp-banner-top">
                     <div className="bag-b-title-group">
                       <PixelHeartSvg lowHp={isLowHp} />
-                      <span className="dnd5e-badge-kicker">PV</span>
+                      <span className="dnd5e-badge-kicker">{i18n.ui.hpShort}</span>
                     </div>
                     <div className="dnd5e-hp-inputs">
                       <input
@@ -825,7 +827,7 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
                               <Field label={t.fields.attackName} value={attack.name} onChange={(v) => updateAttack(attack.id, { name: v })} className="col-span-2" />
                               <Field label={t.fields.attackBonus} value={attack.bonus} onChange={(v) => updateAttack(attack.id, { bonus: v })} placeholder="+5" />
                               <Field label={t.fields.attackDamage} value={attack.damage} onChange={(v) => updateAttack(attack.id, { damage: v })} placeholder="1d8+3" />
-                              <Field label={t.fields.attackType} value={attack.damageType} onChange={(v) => updateAttack(attack.id, { damageType: v })} placeholder="cortante" />
+                              <Field label={t.fields.attackType} value={attack.damageType} onChange={(v) => updateAttack(attack.id, { damageType: v })} placeholder={i18n.ui.damageTypePlaceholder} />
                               <Field label={t.fields.attackNotes} value={attack.notes} onChange={(v) => updateAttack(attack.id, { notes: v })} className="col-span-2" />
                             </SheetRow>
                             <div className="bag-v2-edit-actions">
@@ -833,7 +835,7 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
                                 type="button"
                                 className="bag-icon-btn bag-icon-btn--success bag-icon-btn--sm"
                                 onClick={() => setEditingAttackId(null)}
-                                title="Concluir"
+                                title={i18n.ui.done}
                               >
                                 <CheckIcon />
                               </button>
@@ -850,7 +852,7 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
                                 {attack.bonus || '+0'}
                               </span>
                               <div className="bag-v2-item-main" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
-                                <span className="bag-v2-item-name">{attack.name || 'Novo Ataque'}</span>
+                                <span className="bag-v2-item-name">{attack.name || i18n.ui.newAttack}</span>
                                 <span className="bag-v2-item-note">
                                   {[attack.damage, attack.damageType, attack.notes].filter(Boolean).join(' · ')}
                                 </span>
@@ -860,7 +862,7 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
                               type="button"
                               className="bag-icon-btn bag-icon-btn--danger bag-icon-btn--sm"
                               onClick={() => removeAttack(attack.id)}
-                              title="Remover"
+                              title={i18n.ui.remove}
                             >
                               <TrashIcon />
                             </button>
@@ -868,7 +870,7 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
                         ),
                       )}
                       {character.attacks.length === 0 && (
-                        <p className="text-galaxy-color bag-empty">Nenhum ataque cadastrado.</p>
+                        <p className="text-galaxy-color bag-empty">{i18n.ui.noAttacks}</p>
                       )}
                     </div>
                   </div>
@@ -888,7 +890,7 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
             <section className="bag-b-col bag-b-col--common">
               <div className="bag-b-col-head">
                 <h2 className="text-ocean-color bag-b-col-title">
-                  🎒 TESOURO, RELÍQUIAS & MOCHILA
+                  🎒 {i18n.ui.treasureHeader}
                 </h2>
               </div>
               <DiscreteScrollBox variant="common">
@@ -898,7 +900,7 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
                     {COIN_FIELDS.map((coin) => (
                       <label key={coin.key} className="dnd5e-coin-box" style={{ borderColor: coin.color }}>
                         <span className="dnd5e-coin-tag" style={{ color: coin.color }}>
-                          {coin.label}
+                          {pick(coin.label, coin.labelEn)}
                         </span>
                         <input
                           type="number"
@@ -941,7 +943,7 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
                                 type="button"
                                 className="bag-icon-btn bag-icon-btn--success bag-icon-btn--sm"
                                 onClick={() => setEditingMagicItemId(null)}
-                                title="Concluir"
+                                title={i18n.ui.done}
                               >
                                 <CheckIcon />
                               </button>
@@ -949,7 +951,7 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
                                 type="button"
                                 className="bag-icon-btn bag-icon-btn--danger bag-icon-btn--sm"
                                 onClick={() => removeMagicItem(item.id)}
-                                title="Remover"
+                                title={i18n.ui.remove}
                               >
                                 <TrashIcon />
                               </button>
@@ -973,7 +975,7 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
                         ),
                       )}
                       {character.magicItems.length === 0 && (
-                        <p className="text-galaxy-color bag-empty">Nenhum item mágico.</p>
+                        <p className="text-galaxy-color bag-empty">{i18n.ui.noMagicItems}</p>
                       )}
                     </div>
                   </div>
@@ -1008,7 +1010,7 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
                                 type="button"
                                 className="bag-icon-btn bag-icon-btn--success bag-icon-btn--sm"
                                 onClick={() => setEditingInventoryItemId(null)}
-                                title="Concluir"
+                                title={i18n.ui.done}
                               >
                                 <CheckIcon />
                               </button>
@@ -1016,7 +1018,7 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
                                 type="button"
                                 className="bag-icon-btn bag-icon-btn--danger bag-icon-btn--sm"
                                 onClick={() => removeInventoryItem(item.id)}
-                                title="Remover"
+                                title={i18n.ui.remove}
                               >
                                 <TrashIcon />
                               </button>
@@ -1039,7 +1041,7 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
                         ),
                       )}
                       {character.inventory.length === 0 && (
-                        <p className="text-galaxy-color bag-empty">Mochila vazia.</p>
+                        <p className="text-galaxy-color bag-empty">{i18n.ui.emptyBackpack}</p>
                       )}
                     </div>
                   </div>

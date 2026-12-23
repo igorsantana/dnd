@@ -1,4 +1,5 @@
 import type { CharacterClass } from '../data/profiles'
+import { pick } from '../i18n'
 import catalog from '../data/spell-catalog.json'
 import type { SpellCatalogEntry } from '../types/spells'
 
@@ -83,6 +84,34 @@ export function isWarlockSpell(spell: { catalogId?: string }): boolean {
 
 export function getSpellById(id: string): SpellCatalogEntry | undefined {
   return spells.find((s) => s.id === id)
+}
+
+const SCHOOL_EN: Record<string, string> = {
+  Encantamento: 'Enchantment',
+  Evocação: 'Evocation',
+  Transmutação: 'Transmutation',
+  Conjuração: 'Conjuration',
+  Necromancia: 'Necromancy',
+  Adivinhação: 'Divination',
+  Ilusão: 'Illusion',
+  Abjuração: 'Abjuration',
+}
+
+/** Spell school (stored in Portuguese) in the active language. */
+export function schoolLabel(school: string): string {
+  const en = SCHOOL_EN[school]
+  return en ? pick(school, en) : school
+}
+
+/** Catalog spell name in the active language. */
+export function catalogSpellName(entry: Pick<SpellCatalogEntry, 'name' | 'nameEn'>): string {
+  return pick(entry.name, entry.nameEn)
+}
+
+/** Name of a saved spell in the active language (falls back to the stored name for custom spells). */
+export function spellNameLabel(spell: { catalogId?: string; name: string }): string {
+  const entry = spell.catalogId ? getSpellById(spell.catalogId) : undefined
+  return entry ? catalogSpellName(entry) : spell.name
 }
 
 export function searchSpells(

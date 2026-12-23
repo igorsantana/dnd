@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { getVisibleProfiles, type PlayerProfile } from '../data/profiles'
-import { pt } from '../i18n/pt'
+import { getVisibleProfiles, profileClassLabel, type PlayerProfile } from '../data/profiles'
+import { i18n } from '../i18n'
 import { profileToSnesColor, snesTextClass } from '../lib/snes'
 import { AvatarFrame } from './AvatarFrame'
 import { InspirationScreen } from './save/InspirationScreen'
@@ -14,29 +14,32 @@ interface ProfilePickerProps {
   onSelectShared: (page: SharedPageId) => void
 }
 
-const SHARED_TILES: {
+/** Built per render so the labels follow the active language. */
+function sharedTiles(): {
   id: SharedPageId
   brand: string
   title: string
   image: string
-}[] = [
-  {
-    id: 'notes',
-    brand: pt.profiles.notesTileBrand,
-    title: pt.profiles.notesTile,
-    image: '/sprites/magic-scroll.png',
-  },
-  {
-    id: 'bag',
-    brand: pt.profiles.bagTileBrand,
-    title: pt.profiles.bagTile,
-    image: '/sprites/boi-bag-backpack.png',
-  },
-]
+}[] {
+  return [
+    {
+      id: 'notes',
+      brand: i18n.profiles.notesTileBrand,
+      title: i18n.profiles.notesTile,
+      image: '/sprites/magic-scroll.png',
+    },
+    {
+      id: 'bag',
+      brand: i18n.profiles.bagTileBrand,
+      title: i18n.profiles.bagTile,
+      image: '/sprites/boi-bag-backpack.png',
+    },
+  ]
+}
 
 function LockBadge() {
   return (
-    <span className="profile-readonly-badge" title="Somente leitura para convidados">
+    <span className="profile-readonly-badge" title={i18n.ui.guestReadOnly}>
       <svg viewBox="0 0 12 12" width="10" height="10" fill="currentColor" shapeRendering="crispEdges">
         <rect x="3" y="2" width="6" height="1" />
         <rect x="3" y="3" width="1" height="3" />
@@ -44,7 +47,7 @@ function LockBadge() {
         <rect x="2" y="5" width="8" height="6" />
         <rect x="5" y="7" width="2" height="2" fill="#000" />
       </svg>
-      <span>VER</span>
+      <span>{i18n.ui.viewOnly}</span>
     </span>
   )
 }
@@ -92,7 +95,7 @@ export function ProfilePicker({
 
         <div className="profile-card-text">
           <p className={`profile-card-name ${snesTextClass(snesColor)}`}>{profile.characterName}</p>
-          <p className="text-galaxy-color opacity-80">{profile.classLabel}</p>
+          <p className="text-galaxy-color opacity-80">{profileClassLabel(profile)}</p>
         </div>
       </button>
     )
@@ -107,12 +110,12 @@ export function ProfilePicker({
       <header className="profile-header-v2">
         <div className="profile-header-brand">
           <h1 className="snes-container-title has-galaxy-underline profile-title">
-            {pt.profiles.title}
+            {i18n.profiles.title}
           </h1>
-          <p className="profile-header-sub text-galaxy-color">{pt.profiles.subtitle}</p>
+          <p className="profile-header-sub text-galaxy-color">{i18n.profiles.subtitle}</p>
         </div>
 
-        <nav className="profile-utility-dock" aria-label={pt.profiles.utilitiesTitle}>
+        <nav className="profile-utility-dock" aria-label={i18n.profiles.utilitiesTitle}>
           <button
             type="button"
             className="profile-dock-btn profile-dock-btn--recap"
@@ -120,12 +123,12 @@ export function ProfilePicker({
           >
             <img src="/sprites/recap-news.png" alt="" className="profile-dock-icon" />
             <div className="profile-dock-text">
-              <span className="profile-dock-kicker">Sessão 26</span>
-              <span className="profile-dock-label">{pt.profiles.recapNews}</span>
+              <span className="profile-dock-kicker">{i18n.recap.sessionKicker}</span>
+              <span className="profile-dock-label">{i18n.profiles.recapNews}</span>
             </div>
           </button>
 
-          {SHARED_TILES.map((tile) => (
+          {sharedTiles().map((tile) => (
             <button
               key={tile.id}
               type="button"
@@ -153,7 +156,7 @@ export function ProfilePicker({
               className={`profile-c-tab ${!isGuestTab ? 'is-active' : ''}`}
               onClick={() => setActiveTab('main')}
             >
-              ★ GRUPO PRINCIPAL ({mainProfiles.length})
+              ★ {i18n.ui.mainGroup} ({mainProfiles.length})
             </button>
             <button
               type="button"
@@ -162,13 +165,13 @@ export function ProfilePicker({
               className={`profile-c-tab profile-c-tab--guest ${isGuestTab ? 'is-active' : ''}`}
               onClick={() => setActiveTab('guests')}
             >
-              ✦ CONVIDADOS ({guestProfiles.length})
+              ✦ {i18n.ui.guests} ({guestProfiles.length})
             </button>
           </div>
         ) : (
           <div className="profile-c-tabs">
             <span className="profile-c-tab is-active">
-              ★ PASSAGEIROS DO BOI FEROZ ({mainProfiles.length})
+              ★ {i18n.ui.partyName} ({mainProfiles.length})
             </span>
           </div>
         )}
@@ -182,7 +185,7 @@ export function ProfilePicker({
             <>
               {includeGuests && (
                 <p className="profile-c-stage-note text-galaxy-color">
-                  Visualizando grupo principal (somente leitura para convidados)
+                  {i18n.ui.viewingMainGroup}
                 </p>
               )}
               <div className="profile-grid-5">
@@ -192,7 +195,7 @@ export function ProfilePicker({
           ) : (
             <>
               <p className="profile-c-stage-note text-turquoise-color">
-                Escolha sua ficha de convidado para editar
+                {i18n.ui.pickGuestSheet}
               </p>
               <div className="profile-grid-4">
                 {guestProfiles.map((p) => renderProfileCard(p))}

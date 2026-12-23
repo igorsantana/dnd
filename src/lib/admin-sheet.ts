@@ -57,7 +57,7 @@ export function passivePerception(ctx: SheetContext): number {
 }
 
 export function subclassLabelFor(ctx: SheetContext): string {
-  return subclassDisplayLabel(ctx.character, ctx.profile, ctx.warlockLevel) || ctx.character.subclass
+  return subclassDisplayLabel(ctx.character, ctx.profile, ctx.warlockLevel, true) || ctx.character.subclass
 }
 
 /** Proficient saves and skills (with expertise), for compact overview cards. */

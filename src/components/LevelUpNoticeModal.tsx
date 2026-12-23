@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { PixelScrollList, PrimaryButton } from './ui'
-import { pt } from '../i18n/pt'
+import { i18n } from '../i18n'
 
 interface LevelUpNoticeModalProps {
   characterName: string
@@ -19,7 +19,7 @@ export function LevelUpNoticeModal({
   onContinue,
   onDontShowAgain,
 }: LevelUpNoticeModalProps) {
-  const t = pt.levelUp
+  const t = i18n.levelUp
   const formattedAdditions = additions.map((line) => {
     const [title, ...detailParts] = line.split(' — ')
     return {
@@ -51,9 +51,9 @@ export function LevelUpNoticeModal({
           {t.noticeTitle(characterName)}
         </h2>
         <div className="level-up-transition" aria-label={t.noticeSubtitle(fromLevel, toLevel)}>
-          <span className="level-up-old">Nível {fromLevel}</span>
+          <span className="level-up-old">{t.levelWord} {fromLevel}</span>
           <span className="level-up-arrow" aria-hidden="true">→</span>
-          <span className="level-up-new">Nível {toLevel}</span>
+          <span className="level-up-new">{t.levelWord} {toLevel}</span>
         </div>
         <p className="sheet-label">{t.noticeAdditions}</p>
         <PixelScrollList
