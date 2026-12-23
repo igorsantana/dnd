@@ -617,7 +617,7 @@ export const enDict: Dict = {
     date: 'DATE',
     dateValue: 'Dec 27 · Session 27',
     whereStopped: 'STOPPED AT',
-    whereStoppedValue: "Stairs to the tribe or to the giant's cave.",
+    whereStoppedValue: 'On a bison-drawn cart headed to Helligheim.',
     memorial: 'TAVERN MEMORIAL',
     rip: '† RIP GAY BULL (2025–2026) †',
     ripSub: 'North shore of the lake · (died to a CR5 beast LOL)',

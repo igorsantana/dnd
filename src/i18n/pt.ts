@@ -612,7 +612,7 @@ export const ptDict = {
     date: 'DATA',
     dateValue: '27/12 · Sessão 27',
     whereStopped: 'ONDE PARARAM',
-    whereStoppedValue: 'Escada pra tribo ou pra caverna do gigante.',
+    whereStoppedValue: 'Na carroça de um bisão indo pra Helligheim.',
     memorial: 'MEMORIAL DA TAVERNA',
     rip: '† RIP TOURO GAY (2025–2026) †',
     ripSub: 'Margem norte do lago · (morreu pra bixo CR5 LOL)',
