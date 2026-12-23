@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { Character } from '../types/character'
 import { mergeCharacterDefaults } from '../types/character'
 import { downloadJson, loadAllCharacters, saveCharacter } from '../lib/storage'
@@ -31,7 +31,12 @@ import {
   PlusIcon,
   SyncPixelIcon,
 } from './ui'
-import { CharacterSummary } from './CharacterSummary'
+import {
+  hpPercent,
+  resolveSheetContext,
+} from '../lib/admin-sheet'
+import { AdminFullSheet, SheetIdentityPills } from './AdminSheetView'
+import { AvatarFrame } from './AvatarFrame'
 import { ConfirmModal } from './ConfirmModal'
 import { NotesPage } from './NotesPage'
 import { BagPage } from './BagPage'
@@ -42,6 +47,7 @@ const DM_CURSES = [
   '🪨 EVENTO ALEATÓRIO DO MESTRE: "Pedras caem... mas só acertam o chapéu do bardo!"',
   '👁️ OLHO DE VECNA ATIVADO: "Todos os testes secretos de Percepção do grupo acabaram de falhar!"',
 ]
+
 
 function normalizeCharacter(character: Character): Character {
   const profile =
@@ -134,6 +140,7 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
   const [itemSearch, setItemSearch] = useState('')
   const [cubeSliding, setCubeSliding] = useState(false)
   const [dmCurseIndex, setDmCurseIndex] = useState<number | null>(null)
+  const [showDispenser, setShowDispenser] = useState(false)
 
   const t = pt.admin
   const lt = pt.levelUp
@@ -152,6 +159,10 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
       setSelected(characters[0]!)
     }
   }, [characters, selected])
+
+  useEffect(() => {
+    void syncFromCloud()
+  }, [])
 
   if (sharedPage === 'notes') {
     return <NotesPage onBack={() => setSharedPage(null)} />
@@ -237,10 +248,6 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
     )
   }
 
-  useEffect(() => {
-    void syncFromCloud()
-  }, [])
-
   function handleExportOne(character: Character) {
     const profile = character.profileId ? getProfileById(character.profileId) : undefined
     const exportedCharacter = {
@@ -287,14 +294,13 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
     setGrantingId(null)
   }
 
-  async function handleToggleMechanics() {
-    if (!selected) return
+  async function handleToggleMechanics(target: Character) {
     setGrantMessage(null)
-    const unlocked = !selected.mechanicsUnlocked
-    const fresh = selected.profileId
-      ? (await fetchCharacterFromCloud(selected.profileId)).character
+    const unlocked = !target.mechanicsUnlocked
+    const fresh = target.profileId
+      ? (await fetchCharacterFromCloud(target.profileId)).character
       : null
-    const base = pickNewerCharacter(selected, fresh ?? undefined) ?? selected
+    const base = pickNewerCharacter(target, fresh ?? undefined) ?? target
     const savedLocal = saveCharacter({ ...base, mechanicsUnlocked: unlocked })
     const savedCloud = await pushCharacterToCloud(savedLocal)
     const finalCharacter = normalizeCharacter(savedCloud ?? savedLocal)
@@ -316,95 +322,309 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
     )
   }
 
-  const selectedProfile = selected?.profileId ? getProfileById(selected.profileId) : undefined
-  const canToggleMechanics = Boolean(selectedProfile && !selectedProfile.guestOnly)
+  const selectedCtx = selected ? resolveSheetContext(selected) : null
+
+  function canToggleMechanics(character: Character): boolean {
+    const profile = character.profileId ? getProfileById(character.profileId) : undefined
+    return Boolean(profile && !profile.guestOnly)
+  }
+
+  function pickCharacter(character: Character) {
+    if (selected?.id !== character.id) setShowDispenser(false)
+    setSelected(character)
+    setGrantMessage(null)
+  }
+
+  function toggleDispenserFor(character: Character) {
+    if (selected?.id !== character.id) {
+      setSelected(character)
+      setGrantMessage(null)
+      setShowDispenser(true)
+      return
+    }
+    setShowDispenser((open) => !open)
+  }
+
+  const statusText =
+    cloudStatus === 'ok'
+      ? t.cloudSynced
+      : cloudStatus === 'offline'
+        ? cloudUnavailableText
+        : cloudStatus === 'loading'
+          ? t.cloudLoading
+          : t.cloudHint
+
+  /** Table-wide commands: sync, level up everyone, shared notes/bag, logout. */
+  function renderTableCommands(labeled: boolean) {
+    const extra = labeled ? ' admin-cmd-btn' : ''
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => void syncFromCloud()}
+          disabled={cloudStatus === 'loading'}
+          className={`bag-icon-btn${extra}`}
+          title={t.cloudRefresh}
+        >
+          <SyncPixelIcon />
+          {labeled && <span>Sincronizar</span>}
+        </button>
+        <button
+          type="button"
+          onClick={() => setConfirmLevelUp(true)}
+          disabled={characters.length === 0}
+          className={`bag-icon-btn bag-icon-btn--amber${extra}`}
+          title={t.levelUpAll}
+        >
+          <LevelUpArrowIcon />
+          {labeled && <span>Todos → Nv.{nextLevel}</span>}
+        </button>
+        <button
+          type="button"
+          onClick={() => setSharedPage('notes')}
+          className={`bag-icon-btn${extra}`}
+          title={pt.profiles.notesTile}
+        >
+          📜
+          {labeled && <span>{pt.profiles.notesTileBrand}</span>}
+        </button>
+        <button
+          type="button"
+          onClick={() => setSharedPage('bag')}
+          className={`bag-icon-btn${extra}`}
+          title={pt.profiles.bagTile}
+        >
+          🎒
+          {labeled && <span>{pt.profiles.bagTileBrand}</span>}
+        </button>
+        <button
+          type="button"
+          onClick={handleLogout}
+          className={`bag-icon-btn bag-icon-btn--danger${extra}`}
+          title={t.logout}
+        >
+          <BackArrowIcon />
+          {labeled && <span>{t.logout}</span>}
+        </button>
+      </>
+    )
+  }
+
+  /** Per-character commands: magic item dispenser, mechanics lock, JSON export. */
+  function renderCharacterCommands(character: Character, labeled: boolean, small = false) {
+    const extra = `${labeled ? ' admin-cmd-btn' : ''}${small ? ' bag-icon-btn--sm' : ''}`
+    const dispenserOpen = showDispenser && selected?.id === character.id
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => toggleDispenserFor(character)}
+          className={`bag-icon-btn bag-icon-btn--amber${extra}${dispenserOpen ? ' is-active' : ''}`}
+          title={t.grantItemTitle}
+          aria-pressed={dispenserOpen}
+        >
+          🎁
+          {labeled && <span>Dar item</span>}
+        </button>
+        {canToggleMechanics(character) && (
+          <button
+            type="button"
+            onClick={() => void handleToggleMechanics(character)}
+            className={`bag-icon-btn${extra} ${
+              character.mechanicsUnlocked ? 'bag-icon-btn--success' : 'bag-icon-btn--amber'
+            }`}
+            title={character.mechanicsUnlocked ? t.lockMechanics : t.unlockMechanics}
+            aria-pressed={Boolean(character.mechanicsUnlocked)}
+          >
+            {character.mechanicsUnlocked ? '🔓' : '🔒'}
+            {labeled && (
+              <span>{character.mechanicsUnlocked ? 'Bloquear mecânicas' : 'Liberar mecânicas'}</span>
+            )}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => handleExportOne(character)}
+          className={`bag-icon-btn bag-icon-btn--success${extra}`}
+          title={t.exportCharacter}
+        >
+          <DownloadPixelIcon />
+          {labeled && <span>Exportar</span>}
+        </button>
+      </>
+    )
+  }
+
+  function renderDispenser(className: string) {
+    if (!selected || !showDispenser) return null
+    return (
+      <section className={`bag-b-col bag-b-col--magic admin-dispenser ${className}`}>
+        <div className="bag-b-col-head">
+          <div className="bag-b-title-group">
+            <h2 className="text-phantom-color bag-b-col-title">✨ DISPENSADOR · {selected.name}</h2>
+            <span className="bag-b-count">{filteredCatalog.length}</span>
+          </div>
+          <div className="admin-dispenser-tools">
+            <div className="bag-search-box">
+              <input
+                type="search"
+                value={itemSearch}
+                onChange={(e) => setItemSearch(e.target.value)}
+                placeholder="Filtrar relíquia..."
+                className="bag-search-input"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowDispenser(false)}
+              className="bag-icon-btn bag-icon-btn--sm bag-icon-btn--danger"
+              title="Fechar dispensador"
+            >
+              ✖
+            </button>
+          </div>
+        </div>
+        <DiscreteScrollBox variant="magic">
+          <div className="bag-v2-slot-grid">
+            {filteredCatalog.map((entry) => {
+              const owned = characterHasCatalogItem(selected, entry.id)
+              return (
+                <div key={entry.id} className="bag-v2-item bag-v2-item--magic">
+                  <div className="bag-v2-item-main" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
+                    <span className="bag-v2-item-name" title={entry.name}>
+                      {entry.name}
+                    </span>
+                    <span className="bag-v2-item-note">
+                      {t.grantItemRarity(entry.rarity, entry.typeLabel)}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={owned || grantingId === entry.id}
+                    onClick={() => void handleGrantItem(entry)}
+                    className={`bag-icon-btn bag-icon-btn--sm ${
+                      owned ? 'bag-icon-btn--success' : 'bag-icon-btn--amber'
+                    }`}
+                    title={owned ? t.grantItemOwned : t.grantItem}
+                  >
+                    {owned ? <CheckIcon /> : <PlusIcon />}
+                  </button>
+                </div>
+              )
+            })}
+          </div>
+        </DiscreteScrollBox>
+      </section>
+    )
+  }
+
+  function renderSheetHeader(actions: ReactNode) {
+    if (!selected) return null
+    return (
+      <div className="sheet-page--C admin-sheet-header-wrap">
+        <header className="dnd5e-header-banner">
+          <div className="dnd5e-header-identity">
+            {selectedCtx && (
+              <AvatarFrame src={selectedCtx.profile.image} alt={selected.name} size="sm" />
+            )}
+            <div className="dnd5e-title-stack">
+              <div className="dnd5e-name-row">
+                <h1 className="snes-container-title bag-v2-title text-sunshine-color">{selected.name}</h1>
+                <span className="bag-v2-qty-badge bag-v2-qty-badge--amber">NV. {selected.level}</span>
+                <span className="bag-v2-qty-badge">PROF {selected.proficiencyBonus || '+3'}</span>
+                {selected.playerName && (
+                  <span className="bag-v2-qty-badge">🎮 {selected.playerName}</span>
+                )}
+                {selected.mechanicsUnlocked && (
+                  <span className="bag-v2-qty-badge bag-v2-qty-badge--success">🔓 LIBERADO</span>
+                )}
+              </div>
+              {selectedCtx && <SheetIdentityPills ctx={selectedCtx} />}
+            </div>
+          </div>
+          <div className="bag-header-actions">{actions}</div>
+        </header>
+      </div>
+    )
+  }
+
+  function renderSheetArea() {
+    if (!selected) {
+      return (
+        <p className="text-galaxy-color bag-empty">
+          {characters.length === 0 ? t.noCharacters : t.selectCharacter}
+        </p>
+      )
+    }
+    return <AdminFullSheet character={selected} />
+  }
+
+  /* ---------------- DESIGN C: party tabs + player-identical sheet + SNES command menu ---------------- */
+  function renderDesignC() {
+    return (
+      <div className="admin-c2-layout">
+        <div className="admin-c2-menu-wrap">
+          <nav className="admin-c2-menu" aria-label="Comandos do mestre">
+            <div className="admin-c2-menu-group">
+              <span className="admin-c2-menu-title">▶ MESA</span>
+              {renderTableCommands(true)}
+            </div>
+            {selected && (
+              <div className="admin-c2-menu-group">
+                <span className="admin-c2-menu-title">▶ {selected.name.toUpperCase()}</span>
+                {renderCharacterCommands(selected, true)}
+              </div>
+            )}
+          </nav>
+          {renderDispenser('admin-dispenser--drawer')}
+        </div>
+
+        <nav className="admin-c2-tabs" aria-label="Personagens">
+          {characters.map((character) => {
+            const ctx = resolveSheetContext(character)
+            const isSel = selected?.id === character.id
+            return (
+              <button
+                key={character.id}
+                type="button"
+                onClick={() => pickCharacter(character)}
+                className={`admin-c2-tab ${isSel ? 'is-active' : ''}`}
+                aria-current={isSel ? 'true' : undefined}
+              >
+                {ctx && <img src={ctx.profile.image} alt="" className="admin-roster-avatar" />}
+                <span>
+                  {isSel ? '▶ ' : ''}
+                  {character.name}
+                  {character.mechanicsUnlocked ? ' 🔓' : ''}
+                </span>
+                <span className="admin-c2-tab-hp">
+                  <span className="sheet-hp-bar-fill" style={{ width: `${hpPercent(character)}%` }} />
+                </span>
+              </button>
+            )
+          })}
+        </nav>
+
+        {selected && renderSheetHeader(null)}
+        <div className="admin-sheet-slot">{renderSheetArea()}</div>
+      </div>
+    )
+  }
 
   return (
-    <div className="app-shell party-page bag-page bag-page--B admin-page-v2 admin-page--C">
+    <div className={`app-shell party-page bag-page bag-page--B admin-page-v2 admin-page--C`}>
       <PsychedelicWizard mode="admin" />
 
-      {/* Unified DM Bento Header */}
-      <header className="bag-header-v2">
+      <header className="bag-header-v2 admin-top-header">
         <div className="bag-header-brand">
           <img src="/sprites/dm-pixel.png" alt="" className="bag-header-sprite" />
           <div>
-            <h1 className="snes-container-title has-galaxy-underline bag-v2-title">
-              {t.title}
-            </h1>
-            <p className="sheet-v2-submeta text-nature-color">
-              {cloudStatus === 'ok'
-                ? t.cloudSynced
-                : cloudStatus === 'offline'
-                  ? cloudUnavailableText
-                  : t.cloudHint}
-            </p>
+            <h1 className="snes-container-title has-galaxy-underline bag-v2-title">{t.title}</h1>
+            <p className="sheet-v2-submeta text-nature-color">{statusText}</p>
           </div>
           <PixelGelatinousCube sliding={cubeSliding} onPoke={triggerDmCurse} />
         </div>
 
-        <div className="bag-header-actions">
-          <div className="bag-search-box">
-            <input
-              type="search"
-              value={itemSearch}
-              onChange={(e) => setItemSearch(e.target.value)}
-              placeholder="Filtrar relíquia..."
-              className="bag-search-input"
-            />
-          </div>
-          <button
-            type="button"
-            onClick={() => void syncFromCloud()}
-            disabled={cloudStatus === 'loading'}
-            className="bag-icon-btn"
-            title={t.cloudRefresh}
-          >
-            <SyncPixelIcon />
-          </button>
-          <button
-            type="button"
-            onClick={() => setConfirmLevelUp(true)}
-            disabled={characters.length === 0}
-            className="bag-icon-btn bag-icon-btn--amber"
-            title={t.levelUpAll}
-          >
-            <LevelUpArrowIcon />
-          </button>
-          <button
-            type="button"
-            onClick={() => setSharedPage('notes')}
-            className="bag-icon-btn"
-            title={pt.profiles.notesTile}
-          >
-            📜
-          </button>
-          <button
-            type="button"
-            onClick={() => setSharedPage('bag')}
-            className="bag-icon-btn"
-            title={pt.profiles.bagTile}
-          >
-            🎒
-          </button>
-          {selected && (
-            <button
-              type="button"
-              onClick={() => handleExportOne(selected)}
-              className="bag-icon-btn bag-icon-btn--success"
-              title={t.exportCharacter}
-            >
-              <DownloadPixelIcon />
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="bag-icon-btn bag-icon-btn--danger"
-            title={t.logout}
-          >
-            <BackArrowIcon />
-          </button>
-        </div>
       </header>
 
       {(dmCurseIndex !== null || levelUpMessage || grantMessage) && (
@@ -415,106 +635,7 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
         </div>
       )}
 
-      {/* DESIGN C: Top Party Avatar Strip + 50/50 DM Workbench */}
-      <div className="sheet-bento-c">
-        <div className="admin-c-party-strip">
-          {characters.map((character) => {
-            const prof = character.profileId ? getProfileById(character.profileId) : undefined
-            const isSel = selected?.id === character.id
-            return (
-              <button
-                key={character.id}
-                type="button"
-                onClick={() => {
-                  setSelected(character)
-                  setGrantMessage(null)
-                }}
-                className={`admin-c-char-pill ${isSel ? 'is-active' : ''}`}
-              >
-                {prof && <img src={prof.image} alt="" className="bag-owner-avatar" />}
-                <span>
-                  {character.name}
-                  {character.mechanicsUnlocked ? ' 🔓' : ''}
-                </span>
-                <span className="bag-v2-qty-badge bag-v2-qty-badge--amber">Nv.{character.level}</span>
-              </button>
-            )
-          })}
-        </div>
-
-        <div className="admin-c-workbench">
-          <section className="bag-b-col bag-b-col--common">
-            <div className="bag-b-col-head">
-              <h2 className="text-ocean-color bag-b-col-title">
-                📋 FICHA DO PERSONAGEM: {selected?.name ?? '—'}
-              </h2>
-              {canToggleMechanics && (
-                <button
-                  type="button"
-                  onClick={() => void handleToggleMechanics()}
-                  className={`bag-icon-btn bag-icon-btn--sm ${
-                    selected?.mechanicsUnlocked ? 'bag-icon-btn--success' : 'bag-icon-btn--amber'
-                  }`}
-                  title={selected?.mechanicsUnlocked ? t.lockMechanics : t.unlockMechanics}
-                  aria-pressed={Boolean(selected?.mechanicsUnlocked)}
-                >
-                  {selected?.mechanicsUnlocked ? '🔓' : '🔒'}
-                </button>
-              )}
-            </div>
-            <DiscreteScrollBox variant="common">
-              {selected ? (
-                <CharacterSummary character={selected} />
-              ) : (
-                <p className="text-galaxy-color bag-empty">{t.selectCharacter}</p>
-              )}
-            </DiscreteScrollBox>
-          </section>
-
-          <section className="bag-b-col bag-b-col--magic">
-            <div className="bag-b-col-head">
-              <div className="bag-b-title-group">
-                <h2 className="text-phantom-color bag-b-col-title">✨ DISPENSADOR DE ITENS MÁGICOS</h2>
-                <span className="bag-b-count">{filteredCatalog.length}</span>
-              </div>
-            </div>
-            <DiscreteScrollBox variant="magic">
-              {!selected ? (
-                <p className="text-galaxy-color bag-empty">{t.selectCharacter}</p>
-              ) : (
-                <div className="bag-v2-slot-grid">
-                  {filteredCatalog.map((entry) => {
-                    const owned = characterHasCatalogItem(selected, entry.id)
-                    return (
-                      <div key={entry.id} className="bag-v2-item bag-v2-item--magic">
-                        <div className="bag-v2-item-main" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
-                          <span className="bag-v2-item-name" title={entry.name}>
-                            {entry.name}
-                          </span>
-                          <span className="bag-v2-item-note">
-                            {t.grantItemRarity(entry.rarity, entry.typeLabel)}
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          disabled={owned || grantingId === entry.id}
-                          onClick={() => void handleGrantItem(entry)}
-                          className={`bag-icon-btn bag-icon-btn--sm ${
-                            owned ? 'bag-icon-btn--success' : 'bag-icon-btn--amber'
-                          }`}
-                          title={owned ? t.grantItemOwned : t.grantItem}
-                        >
-                          {owned ? <CheckIcon /> : <PlusIcon />}
-                        </button>
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
-            </DiscreteScrollBox>
-          </section>
-        </div>
-      </div>
+      {renderDesignC()}
 
       {confirmLevelUp && (
         <ConfirmModal
