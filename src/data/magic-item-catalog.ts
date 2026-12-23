@@ -129,4 +129,64 @@ export const MAGIC_ITEM_CATALOG: MagicItemCatalogEntry[] = [
       },
     },
   },
+  {
+    id: 'Bracer of Flying Daggers|wdh',
+    kind: 'item',
+    name: 'Braçadeira de Adagas Voadoras',
+    source: 'WDH',
+    rarity: 'rara',
+    typeLabel: 'item maravilhoso',
+    document: {
+      name: 'Braçadeira de Adagas Voadoras',
+      source: 'WDH',
+      type: 'item maravilhoso',
+      rarity: 'rara',
+      reqAttune: true,
+      entries: [
+        'Esta braçadeira parece ter finas adagas presas a ela. Com uma ação, você pode puxar até duas adagas mágicas da braçadeira e arremessá-las imediatamente, fazendo um ataque à distância com cada adaga. Uma adaga desaparece se você não a arremessar na hora, e as adagas desaparecem logo depois de acertarem ou errarem. A braçadeira nunca fica sem adagas.',
+      ],
+    },
+  },
+  {
+    id: "Wayfarer's Boots|bgg",
+    kind: 'item',
+    name: 'Botas do Viajante',
+    source: 'BGG',
+    rarity: 'rara',
+    typeLabel: 'item maravilhoso',
+    document: {
+      name: 'Botas do Viajante',
+      source: 'BGG',
+      type: 'item maravilhoso',
+      rarity: 'rara',
+      reqAttune: true,
+      entries: [
+        'Este par de botas é feito de tecido resistente, com a runa da jornada bordada em fio dourado acima de cada calcanhar. Enquanto você as usa, seu deslocamento de caminhada aumenta em 3 metros e você tem vantagem em testes de Sabedoria (Sobrevivência).',
+        {
+          type: 'entries',
+          name: 'Invocando as Runas',
+          entries: [
+            'Com uma ação bônus, você pode invocar as runas das botas para conjurar a magia retirada acelerada (expeditious retreat) com elas. Depois que as runas forem invocadas, não podem ser invocadas novamente até o próximo amanhecer.',
+          ],
+        },
+      ],
+    },
+  },
+  {
+    id: 'Cap of Water Breathing|dmg',
+    kind: 'item',
+    name: 'Gorro de Respiração Aquática',
+    source: 'DMG',
+    rarity: 'incomum',
+    typeLabel: 'item maravilhoso',
+    document: {
+      name: 'Gorro de Respiração Aquática',
+      source: 'DMG',
+      type: 'item maravilhoso',
+      rarity: 'incomum',
+      entries: [
+        'Enquanto usa este gorro debaixo d\u2019água, você pode falar sua palavra de comando com uma ação para criar uma bolha de ar ao redor da sua cabeça. Ela permite que você respire normalmente debaixo d\u2019água. A bolha permanece com você até que você fale a palavra de comando novamente, o gorro seja removido ou você não esteja mais debaixo d\u2019água.',
+      ],
+    },
+  },
 ]
