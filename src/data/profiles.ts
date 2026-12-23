@@ -119,7 +119,7 @@ export const PLAYER_PROFILES: PlayerProfile[] = [
   {
     id: 'leozin-ladino',
     playerName: 'Leozin',
-    characterName: 'Personagem do Leozin',
+    characterName: 'Kilian Marévia',
     characterClass: 'rogue',
     classLabel: 'Ladino',
     classLabelEn: 'Rogue',

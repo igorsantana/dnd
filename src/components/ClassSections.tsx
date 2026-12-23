@@ -58,7 +58,7 @@ const LEFT_COLUMN_FEATURE_IDS = new Set<string>([
   // Monk (Akebono & Chucro)
   'martialArts',
   'unarmoredMovement',
-  // Rogue (Personagem do Leozin)
+  // Rogue (Kilian Marévia)
   'sneakAttack',
   // Warlock (Tripp)
   'awakenedMind',
