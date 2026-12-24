@@ -7629,3 +7629,16 @@ span.dnd5e-stat-big-mod:hover {
   line-height: 1.6;
   color: #9fb3d9;
 }
+
+.feature-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.feature-row .feature-row-editor {
+  margin: 0 0 0.2rem !important;
+  padding: 0.4rem 0.5rem;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px dashed #475569;
+}

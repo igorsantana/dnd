@@ -1,6 +1,7 @@
 import type { CharacterClass, SubclassId } from '../data/profiles'
 import type { Character, ClassFeatures } from '../types/character'
-import type { ClassFeatureDef } from '../data/class-features'
+import { useState } from 'react'
+import { featureOptionText, type ClassFeatureDef } from '../data/class-features'
 import { isCasterClass } from '../lib/classes'
 import {
   bardicInspirationDie,
@@ -18,10 +19,10 @@ import {
   songOfRestDie,
 } from '../lib/class-features'
 import { proficiencyBonusForLevel } from '../data/spell-slots'
-import { i18n } from '../i18n'
+import { i18n, pick } from '../i18n'
 import { SpellPicker } from './SpellPicker'
 import { ChoicePicker } from './ChoicePicker'
-import { Field, TextArea, CheckboxField, EditableValue, StatDisplay } from './ui'
+import { Field, TextArea, CheckboxField, EditableValue, StatDisplay, CompactSheetItem } from './ui'
 
 interface ClassSectionsSharedProps {
   characterClass: CharacterClass
@@ -38,32 +39,6 @@ interface ClassSectionsSharedProps {
     value: string,
   ) => void
 }
-
-/** Features moved to the Left Column (under Atributos & Perícias) across all classes */
-const LEFT_COLUMN_FEATURE_IDS = new Set<string>([
-  // Bard (Geraldo)
-  'bardicInspiration',
-  'jackOfAllTrades',
-  'songOfRest',
-  // Fighter (Sebastião & Kaneh)
-  'fightingStyleFighter',
-  'battleMasterManeuvers',
-  'samuraiBonus',
-  // Ranger (Wellby)
-  'fightingStyleRanger',
-  'favoredEnemy',
-  'naturalExplorer',
-  // Wizard (Yohann)
-  'arcaneRecovery',
-  // Monk (Akebono & Chucro)
-  'martialArts',
-  'unarmoredMovement',
-  // Rogue (Kilian Marévia)
-  'sneakAttack',
-  // Warlock (Tripp)
-  'awakenedMind',
-  'entropicWard',
-])
 
 function featureLabel(feature: ClassFeatureDef): string {
   const labels = i18n.features as Record<string, string>
@@ -218,36 +193,25 @@ export function ClassFeatureSection({
   placement?: 'left' | 'main'
 }) {
   const t = i18n.classes
+  const [editingId, setEditingId] = useState<string | null>(null)
   const classLevel = classLevelForFeatures(character, characterClass)
   const allFeatures = resolveFeatures(characterClass, subclassId, classLevel)
-  const filteredFeatures = allFeatures.filter((f) =>
-    placement === 'left'
-      ? LEFT_COLUMN_FEATURE_IDS.has(f.id)
-      : !LEFT_COLUMN_FEATURE_IDS.has(f.id),
-  )
-  // Keep Monk's Ki & Integridade Corporal paired at the top so they sit side-by-side in the 2-column grid
-  const PRIORITY_MAIN_IDS: Record<string, number> = {
-    kiPoints: 1,
-    wholenessOfBody: 2,
-    rogueExpertise: 1,
-  }
-  const features =
-    placement === 'main'
-      ? [...filteredFeatures].sort(
-          (a, b) => (PRIORITY_MAIN_IDS[a.id] ?? 99) - (PRIORITY_MAIN_IDS[b.id] ?? 99),
-        )
-      : filteredFeatures
+  // Auto-calculated resources (the read-only value boxes) live in the left column; everything else is a one-liner.
+  const isStat = (f: ClassFeatureDef) => computedStat(f) !== null
+  const features = allFeatures.filter((f) => (placement === 'left' ? isStat(f) : !isStat(f)))
   const warlockFeatures =
     placement === 'main' && warlockLevel > 0 && characterClass !== 'warlock'
       ? resolveWarlockFeatures(warlockLevel, warlockSubclassId)
       : []
   const attacksPerTurn = getAttacksPerTurn(characterClass, classLevel, subclassId)
   const showAttacksPerTurn =
-    placement === 'main' &&
+    placement === 'left' &&
     (characterClass === 'fighter' ||
       characterClass === 'ranger' ||
+      characterClass === 'monk' ||
       (characterClass === 'bard' && subclassId === 'valor'))
   const choices = character.classFeatures.choices ?? {}
+  const toggleEditing = (id: string) => setEditingId((cur) => (cur === id ? null : id))
 
   function updateFeature(key: keyof ClassFeatures, value: string | boolean) {
     onUpdateClassFeatures({ ...character.classFeatures, [key]: value })
@@ -339,10 +303,29 @@ export function ClassFeatureSection({
     )
   }
 
-  function renderFeature(feature: ClassFeatureDef) {
+  function choiceSummary(feature: ClassFeatureDef): string {
+    const picked = (choices[feature.choiceKey ?? ''] ?? []).map((id) => {
+      const option = feature.options?.find((o) => o.id === id)
+      return option ? featureOptionText(option) : id
+    })
+    if (feature.choiceKey === 'favoredEnemy') {
+      const races = (character.classFeatures.favoredEnemyRaces ?? '').trim()
+      if (races) picked.push(`${pick('Humanoides', 'Humanoids')} (${races})`)
+    }
+    return picked.join(', ')
+  }
+
+  function renderStatFeature(feature: ClassFeatureDef) {
     const computed = computedStat(feature)
-    if (computed !== null) {
-      return renderStat(feature.id, featureLabel(feature), computed, featureDetail(feature))
+    if (computed === null) return null
+    return renderStat(feature.id, featureLabel(feature), computed, featureDetail(feature))
+  }
+
+  function renderRow(feature: ClassFeatureDef) {
+    const detail = featureDetail(feature)
+    if (feature.kind === 'info') {
+      if (feature.id === 'ritualCasting') return null
+      return <CompactSheetItem key={feature.id} title={featureLabel(feature)} detail={detail} />
     }
 
     if (feature.kind === 'value') {
@@ -350,29 +333,22 @@ export function ClassFeatureSection({
       if (!key || key === 'choices' || key === 'ritualCasting') return null
       const value = String(character.classFeatures[key] ?? '')
       return (
-        <div key={feature.id} className="feature-block feature-block--wide">
-          <Field
-            label={featureLabel(feature)}
-            value={value}
-            onChange={(v) => updateFeature(key, v)}
-            placeholder={featureDetail(feature)}
+        <div key={feature.id} className="feature-row">
+          <CompactSheetItem
+            title={featureLabel(feature)}
+            meta={value.trim() || undefined}
+            detail={detail}
+            onEdit={() => toggleEditing(feature.id)}
           />
-          {featureDetail(feature) && (
-            <p className="text-galaxy-color feature-detail">{featureDetail(feature)}</p>
-          )}
-        </div>
-      )
-    }
-
-    if (feature.kind === 'info') {
-      if (feature.id === 'ritualCasting') return null
-      return (
-        <div key={feature.id} className="feature-block feature-block--info">
-          <p className="sheet-label">{featureLabel(feature)}</p>
-          {featureDetail(feature) && (
-            <p className="text-galaxy-color feature-detail feature-detail-flush">
-              {featureDetail(feature)}
-            </p>
+          {editingId === feature.id && (
+            <div className="feature-block feature-block--wide feature-row-editor">
+              <Field
+                label={featureLabel(feature)}
+                value={value}
+                onChange={(v) => updateFeature(key, v)}
+                placeholder={detail}
+              />
+            </div>
           )}
         </div>
       )
@@ -382,21 +358,26 @@ export function ClassFeatureSection({
       if (!feature.choiceKey || !feature.options || !feature.maxChoices) return null
       const isFavoredEnemy = feature.choiceKey === 'favoredEnemy'
       return (
-        <div key={feature.id} className="feature-block feature-block--wide">
-          <ChoicePicker
-            label={featureLabel(feature)}
-            options={feature.options}
-            selected={choices[feature.choiceKey] ?? []}
-            maxChoices={effectiveMaxChoices(feature, classLevel)}
-            onChange={(next) => updateChoices(feature.choiceKey!, next)}
-            customTextOptionId={isFavoredEnemy ? 'humanoids' : undefined}
-            customText={
-              isFavoredEnemy ? (character.classFeatures.favoredEnemyRaces ?? '') : ''
-            }
-            onCustomText={isFavoredEnemy ? updateFavoredEnemyRaces : undefined}
+        <div key={feature.id} className="feature-row">
+          <CompactSheetItem
+            title={featureLabel(feature)}
+            meta={choiceSummary(feature) || undefined}
+            detail={detail}
+            onEdit={() => toggleEditing(feature.id)}
           />
-          {featureDetail(feature) && (
-            <p className="text-galaxy-color feature-detail">{featureDetail(feature)}</p>
+          {editingId === feature.id && (
+            <div className="feature-block feature-block--wide feature-row-editor">
+              <ChoicePicker
+                label={featureLabel(feature)}
+                options={feature.options}
+                selected={choices[feature.choiceKey] ?? []}
+                maxChoices={effectiveMaxChoices(feature, classLevel)}
+                onChange={(next) => updateChoices(feature.choiceKey!, next)}
+                customTextOptionId={isFavoredEnemy ? 'humanoids' : undefined}
+                customText={isFavoredEnemy ? (character.classFeatures.favoredEnemyRaces ?? '') : ''}
+                onCustomText={isFavoredEnemy ? updateFavoredEnemyRaces : undefined}
+              />
+            </div>
           )}
         </div>
       )
@@ -421,7 +402,8 @@ export function ClassFeatureSection({
           <h3 className="dnd5e-section-header text-sunshine-color">⚡ {i18n.ui.featuresHeader}</h3>
         </div>
         <div className="dnd5e-left-features-grid">
-          {features.map((feature) => renderFeature(feature))}
+          {features.map((feature) => renderStatFeature(feature))}
+          {showAttacksPerTurn && renderStat('attacksPerTurn', t.attacksPerTurn, String(attacksPerTurn))}
         </div>
       </div>
     )
@@ -433,13 +415,15 @@ export function ClassFeatureSection({
         <h3 className="dnd5e-section-header text-phantom-color">📜 {t.classFeatures}</h3>
       </div>
 
-      <div className="dnd5e-features-grid">
-      {showAttacksPerTurn && renderStat('attacksPerTurn', t.attacksPerTurn, String(attacksPerTurn))}
-
-      {features.map((feature) => renderFeature(feature))}
-
-      {characterClass === 'monk' &&
-        renderStat('attacksPerTurn', t.attacksPerTurn, String(attacksPerTurn))}
+      <div className="bag-v2-list">
+        {features.map((feature) => renderRow(feature))}
+        {warlockFeatures.map((feature) => (
+          <CompactSheetItem
+            key={feature.id}
+            title={featureLabel(feature)}
+            detail={featureDetail(feature)}
+          />
+        ))}
       </div>
 
       {characterClass === 'wizard' && (
@@ -458,7 +442,7 @@ export function ClassFeatureSection({
         </div>
       )}
 
-      {characterClass === 'warlock' && (
+      {(characterClass === 'warlock' || warlockFeatures.length > 0) && (
         <div className="feature-block feature-block--wide">
           <div className="field-grid field-grid-2">
             <Field
@@ -479,50 +463,8 @@ export function ClassFeatureSection({
             value={character.classFeatures.warlockNotes ?? ''}
             onChange={(v) => updateFeature('warlockNotes', v)}
             rows={2}
-            placeholder={i18n.ui.warlockFeaturesPlaceholder}
+            placeholder={characterClass === 'warlock' ? i18n.ui.warlockFeaturesPlaceholder : t.warlockNotesPlaceholder}
           />
-        </div>
-      )}
-
-      {warlockFeatures.length > 0 && (
-        <div className="feature-block warlock-feature feature-block--wide">
-          <p className="sheet-label warlock-feature-title">{t.warlockFeatures}</p>
-          <div className="field-grid field-grid-2">
-            <Field
-              label={t.warlockPatron}
-              value={character.classFeatures.warlockPatron ?? ''}
-              onChange={(v) => updateFeature('warlockPatron', v)}
-              placeholder={t.warlockPatronPlaceholder}
-            />
-            <Field
-              label={t.pactMagicSlots}
-              value={character.classFeatures.pactMagicSlots ?? ''}
-              onChange={(v) => updateFeature('pactMagicSlots', v)}
-              placeholder={t.pactMagicSlotsPlaceholder}
-            />
-          </div>
-          <TextArea
-            label={t.warlockNotes}
-            value={character.classFeatures.warlockNotes ?? ''}
-            onChange={(v) => updateFeature('warlockNotes', v)}
-            rows={2}
-            placeholder={t.warlockNotesPlaceholder}
-          />
-        </div>
-      )}
-
-      {warlockFeatures.length > 0 && (
-        <div className="dnd5e-features-grid">
-          {warlockFeatures.map((feature) => (
-            <div key={feature.id} className="feature-block warlock-feature feature-block--info">
-              <p className="sheet-label warlock-feature-label">{featureLabel(feature)}</p>
-              {featureDetail(feature) && (
-                <p className="feature-detail feature-detail-flush warlock-feature-detail">
-                  {featureDetail(feature)}
-                </p>
-              )}
-            </div>
-          ))}
         </div>
       )}
     </div>
