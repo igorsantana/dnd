@@ -526,7 +526,7 @@ export function createGuestCharacterPreset(profileId: string): Partial<Character
       playerName: 'Marcelo',
       class: 'Bruxo',
       subclass: 'O Grande Antigo (The Great Old One)',
-      race: 'Humano',
+      race: 'Humano (Variante)',
       background: 'Criminoso',
       level: '6',
       alignment: 'Leal e Neutro',

@@ -7507,28 +7507,69 @@ span.dnd5e-stat-big-mod:hover {
 .admin-dispenser-item--owned .bag-icon-btn {
   cursor: default;
 }
-/* ---- Compact one-line rows for magic items and inventory (frees space for notes) ---- */
+/* ---- Compact one-line rows that expand in place (attacks, magic items, inventory) ---- */
+.dnd5e-subpanel .bag-v2-list,
 .dnd5e-right-box .bag-v2-list {
   gap: 0.18rem;
 }
 
-.dnd5e-right-box .bag-v2-item,
-.sheet-page--C .dnd5e-right-box .bag-v2-item {
-  padding: 0.1rem 0.1rem 0.1rem 0.4rem !important;
-  min-height: 1.45rem !important;
+.bag-v2-item.bag-v2-item--compact,
+.sheet-page--C .bag-v2-item.bag-v2-item--compact {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+  padding: 0 !important;
+  min-height: 0 !important;
   border-width: 2px;
   box-shadow: 2px 2px 0 #000;
-  gap: 0.3rem;
 }
 
-.dnd5e-right-box .bag-v2-item-main {
-  flex-direction: row !important;
-  align-items: baseline !important;
+.bag-v2-item--compact.is-open {
+  border-color: #3d5a8a;
+}
+
+.bag-v2-item-head {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  min-height: 1.45rem;
+  padding: 0.1rem 0.1rem 0.1rem 0.35rem;
+}
+
+.bag-v2-item--compact .bag-v2-item-btn {
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.bag-v2-chevron {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: #7da6ff;
+  transition: transform 0.1s ease;
+}
+
+.bag-v2-chevron[data-empty='true'] {
+  opacity: 0.25;
+}
+
+.bag-v2-item--compact.is-open .bag-v2-chevron {
+  transform: rotate(90deg);
+}
+
+.bag-v2-item--compact .bag-v2-item-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
   gap: 0.5rem;
 }
 
-.dnd5e-right-box .bag-v2-item-name,
-.sheet-page--C .dnd5e-right-box .bag-v2-item-name {
+.bag-v2-item--compact .bag-v2-item-name,
+.sheet-page--C .bag-v2-item--compact .bag-v2-item-name {
   width: auto;
   flex: 0 1 auto;
   max-width: 62%;
@@ -7536,8 +7577,14 @@ span.dnd5e-stat-big-mod:hover {
   line-height: 1.3;
 }
 
-.dnd5e-right-box .bag-v2-item-note,
-.sheet-page--C .dnd5e-right-box .bag-v2-item-note {
+.bag-v2-item--compact.is-open .bag-v2-item-name {
+  max-width: 100%;
+  white-space: normal;
+  color: #ffef9a;
+}
+
+.bag-v2-item--compact .bag-v2-item-note,
+.sheet-page--C .bag-v2-item--compact .bag-v2-item-note {
   flex: 1 1 0;
   min-width: 0;
   overflow: hidden;
@@ -7548,16 +7595,37 @@ span.dnd5e-stat-big-mod:hover {
   line-height: 1.3;
 }
 
-.dnd5e-right-box .bag-v2-item .bag-icon-btn--sm {
+.bag-v2-item--compact .bag-icon-btn--sm {
   width: 20px;
   height: 20px;
 }
 
-.dnd5e-right-box .bag-v2-item .bag-icon-btn--sm svg {
+.bag-v2-item--compact .bag-icon-btn--sm svg {
   width: 11px;
   height: 11px;
 }
 
-.dnd5e-right-box .bag-v2-item:hover {
-  transform: none;
+.bag-v2-item-body {
+  padding: 0.3rem 0.5rem 0.45rem 1.35rem;
+  border-top: 1px dashed #2a3347;
+  font-size: 7px;
+  line-height: 1.65;
+  color: #d6deeb;
+  overflow-wrap: anywhere;
+}
+
+.bag-v2-item-body-meta {
+  color: #9fb3d9;
+}
+
+.bag-v2-item-body-text {
+  margin-top: 0.2rem;
+  white-space: pre-wrap;
+}
+
+.racial-traits-info {
+  margin: 0 0 0.2rem;
+  font-size: 7px;
+  line-height: 1.6;
+  color: #9fb3d9;
 }

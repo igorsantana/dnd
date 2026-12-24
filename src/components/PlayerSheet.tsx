@@ -37,6 +37,7 @@ import { ProfilePicker, type SharedPageId } from './ProfilePicker'
 import { NotesPage } from './NotesPage'
 import { BagPage } from './BagPage'
 import { ClassFeatureSection, SpellcastingSections } from './ClassSections'
+import { RacialTraitsSection } from './RacialTraits'
 import { LevelUpNoticeModal } from './LevelUpNoticeModal'
 import {
   Field,
@@ -842,31 +843,16 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
                             </div>
                           </div>
                         ) : (
-                          <div key={attack.id} className="bag-v2-item dnd5e-attack-row">
-                            <button
-                              type="button"
-                              className="bag-v2-item-btn"
-                              onClick={() => setEditingAttackId(attack.id)}
-                            >
-                              <span className="bag-v2-qty-badge bag-v2-qty-badge--amber">
-                                {attack.bonus || '+0'}
-                              </span>
-                              <div className="bag-v2-item-main" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
-                                <span className="bag-v2-item-name">{attack.name || i18n.ui.newAttack}</span>
-                                <span className="bag-v2-item-note">
-                                  {[attack.damage, attack.damageType, attack.notes].filter(Boolean).join(' · ')}
-                                </span>
-                              </div>
-                            </button>
-                            <button
-                              type="button"
-                              className="bag-icon-btn bag-icon-btn--danger bag-icon-btn--sm"
-                              onClick={() => removeAttack(attack.id)}
-                              title={i18n.ui.remove}
-                            >
-                              <TrashIcon />
-                            </button>
-                          </div>
+                          <CompactSheetItem
+                            key={attack.id}
+                            title={attack.name}
+                            emptyTitle={i18n.ui.newAttack}
+                            badge={attack.bonus}
+                            meta={[attack.damage, attack.damageType].filter(Boolean).join(' · ') || undefined}
+                            detail={attack.notes || undefined}
+                            onEdit={() => setEditingAttackId(attack.id)}
+                            onRemove={() => removeAttack(attack.id)}
+                          />
                         ),
                       )}
                       {character.attacks.length === 0 && (
@@ -880,6 +866,8 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
 
                   {/* Class Features placed in Center Column so all 3 columns share height evenly */}
                   <ClassFeatureSection {...classSectionProps} />
+
+                  <RacialTraitsSection race={character.race} />
                 </div>
               </DiscreteScrollBox>
             </section>
@@ -1028,13 +1016,12 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
                           <CompactSheetItem
                             key={item.id}
                             title={item.name}
-                            meta={[
-                              item.quantity && `×${item.quantity}`,
-                              item.notes,
-                              item.personal ? t.fields.personal : null,
-                            ]
-                              .filter(Boolean)
-                              .join(' · ')}
+                            meta={
+                              [item.quantity && `×${item.quantity}`, item.personal ? t.fields.personal : null]
+                                .filter(Boolean)
+                                .join(' · ') || undefined
+                            }
+                            detail={item.notes || undefined}
                             onEdit={() => setEditingInventoryItemId(item.id)}
                             onRemove={() => removeInventoryItem(item.id)}
                           />

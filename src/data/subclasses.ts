@@ -248,6 +248,7 @@ const RACE_PAIRS: ReadonlyArray<Pair> = [
   ['Harengon', 'Harengon'],
   ['Hobgoblin', 'Hobgoblin'],
   ['Humano', 'Human'],
+  ['Humano (Variante)', 'Human (Variant)'],
   ['Kenku', 'Kenku'],
   ['Kobold', 'Kobold'],
   ['Leonino', 'Leonin'],
@@ -304,6 +305,13 @@ export function raceOptions(): string[] {
 }
 export function backgroundOptions(): string[] {
   return BACKGROUND_PAIRS.map(([ptName, enName]) => pick(ptName, enName))
+}
+/** Canonical (Portuguese) race name for a stored value in either language, or '' for custom text. */
+export function raceKey(value: string): string {
+  const key = value.trim().toLowerCase()
+  if (!key) return ''
+  const hit = RACE_PAIRS.find(([pt, en]) => pt.toLowerCase() === key || en.toLowerCase() === key)
+  return hit ? hit[0] : ''
 }
 export function raceLabel(value: string): string {
   return localizePair(RACE_PAIRS, value)

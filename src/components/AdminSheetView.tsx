@@ -15,6 +15,8 @@ import {
 import { profileToSnesColor } from '../lib/snes'
 import { SnesAccentProvider } from '../contexts/SnesAccentContext'
 import { ClassFeatureSection, SpellcastingSections } from './ClassSections'
+import { RacialTraitsSection } from './RacialTraits'
+import { CompactSheetItem } from './ui'
 import { CharacterSummary } from './CharacterSummary'
 import { DiscreteScrollBox } from './ui'
 
@@ -164,15 +166,13 @@ export function SheetAttacksBlock({ ctx }: { ctx: SheetContext }) {
       </div>
       <div className="bag-v2-list">
         {attacks.map((attack) => (
-          <div key={attack.id} className="bag-v2-item dnd5e-attack-row">
-            <span className="bag-v2-qty-badge bag-v2-qty-badge--amber">{attack.bonus || '+0'}</span>
-            <div className="bag-v2-item-main" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
-              <span className="bag-v2-item-name">{attack.name}</span>
-              <span className="bag-v2-item-note">
-                {[attack.damage, attack.damageType, attack.notes].filter(Boolean).join(' · ')}
-              </span>
-            </div>
-          </div>
+          <CompactSheetItem
+            key={attack.id}
+            title={attack.name}
+            badge={attack.bonus}
+            meta={[attack.damage, attack.damageType].filter(Boolean).join(' · ') || undefined}
+            detail={attack.notes || undefined}
+          />
         ))}
         {attacks.length === 0 && <p className="text-galaxy-color bag-empty">{i18n.ui.noAttacks}</p>}
       </div>
@@ -186,6 +186,7 @@ export function SheetMagicBlock({ ctx }: { ctx: SheetContext }) {
     <>
       {isCasterClass(ctx.characterClass) && <SpellcastingSections {...props} />}
       <ClassFeatureSection {...props} />
+      <RacialTraitsSection race={ctx.character.race} />
     </>
   )
 }
@@ -213,20 +214,20 @@ export function SheetGearBlock({ ctx }: { ctx: SheetContext }) {
         </div>
         <div className="bag-v2-list">
           {magicItems.map((item) => (
-            <div key={item.id} className="bag-v2-item bag-v2-item--magic">
-              <div className="bag-v2-item-main" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
-                <span className="bag-v2-item-name">{item.name}</span>
-                <span className="bag-v2-item-note">
-                  {[
-                    item.attuned ? i18n.sheet.fields.attuned : null,
-                    item.equipped ? i18n.sheet.fields.equipped : null,
-                    item.personal ? i18n.sheet.fields.personal : null,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ') || item.description}
-                </span>
-              </div>
-            </div>
+            <CompactSheetItem
+              key={item.id}
+              title={item.name}
+              meta={
+                [
+                  item.attuned ? i18n.sheet.fields.attuned : null,
+                  item.equipped ? i18n.sheet.fields.equipped : null,
+                  item.personal ? i18n.sheet.fields.personal : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ') || undefined
+              }
+              detail={item.description || undefined}
+            />
           ))}
           {magicItems.length === 0 && <p className="text-galaxy-color bag-empty">{i18n.ui.noMagicItems}</p>}
         </div>
@@ -238,16 +239,16 @@ export function SheetGearBlock({ ctx }: { ctx: SheetContext }) {
         </div>
         <div className="bag-v2-list">
           {inventory.map((item) => (
-            <div key={item.id} className="bag-v2-item">
-              <div className="bag-v2-item-main" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
-                <span className="bag-v2-item-name">{item.name}</span>
-                <span className="bag-v2-item-note">
-                  {[item.quantity && `×${item.quantity}`, item.notes, item.personal ? i18n.sheet.fields.personal : null]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </span>
-              </div>
-            </div>
+            <CompactSheetItem
+              key={item.id}
+              title={item.name}
+              meta={
+                [item.quantity && `×${item.quantity}`, item.personal ? i18n.sheet.fields.personal : null]
+                  .filter(Boolean)
+                  .join(' · ') || undefined
+              }
+              detail={item.notes || undefined}
+            />
           ))}
           {inventory.length === 0 && <p className="text-galaxy-color bag-empty">{i18n.ui.emptyBackpack}</p>}
         </div>

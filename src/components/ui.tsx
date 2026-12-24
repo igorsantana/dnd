@@ -112,6 +112,19 @@ export function TrashIcon({ className }: { className?: string }) {
   )
 }
 
+export function PencilIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" shapeRendering="crispEdges" fill="currentColor">
+      <rect x="11" y="2" width="3" height="3" />
+      <rect x="9" y="4" width="3" height="3" />
+      <rect x="7" y="6" width="3" height="3" />
+      <rect x="5" y="8" width="3" height="3" />
+      <rect x="3" y="10" width="3" height="3" />
+      <rect x="2" y="12" width="3" height="2" />
+    </svg>
+  )
+}
+
 export function PlusIcon() {
   return (
     <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" shapeRendering="crispEdges" fill="currentColor">
@@ -441,33 +454,90 @@ export function PixelScrollList({
   )
 }
 
+/**
+ * One-line row that expands in place to show everything (full summary + notes/description).
+ * The pencil button opens the editor; the trash button removes the row.
+ */
 export function CompactSheetItem({
   title,
+  badge,
   meta,
   detail,
+  emptyTitle,
   onEdit,
   onRemove,
 }: {
   title: string
+  /** Small tag before the name (e.g. an attack bonus). */
+  badge?: string
+  /** Short facts, shown on the line and again (wrapped) when expanded. */
   meta?: string
+  /** Longer text (notes / description), only visible when expanded. */
   detail?: string
-  onEdit: () => void
-  onRemove: () => void
+  emptyTitle?: string
+  /** Omit both for a read-only row (e.g. racial traits). */
+  onEdit?: () => void
+  onRemove?: () => void
 }) {
+  const [open, setOpen] = useState(false)
+  const name = title || emptyTitle || i18n.ui.newItem
+  const lineText = [meta, detail].filter(Boolean).join(' · ').replace(/\s+/g, ' ')
+  const hasBody = Boolean(meta || detail)
+  const toggle = () => {
+    if (hasBody) setOpen((v) => !v)
+  }
+
   return (
-    <div className="bag-v2-item">
-      <button
-        type="button"
-        className="bag-v2-item-btn"
-        onClick={onEdit}
-        title={[title, meta, detail].filter(Boolean).join(' — ')}
-      >
-        <div className="bag-v2-item-main" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
-          <span className="bag-v2-item-name">{title || i18n.ui.newItem}</span>
-          {meta && <span className="bag-v2-item-note">{meta}</span>}
+    <div className={`bag-v2-item bag-v2-item--compact${open ? ' is-open' : ''}`}>
+      <div className="bag-v2-item-head">
+        {/* A div (not a button) so rows still expand inside the disabled read-only fieldset. */}
+        <div
+          role="button"
+          tabIndex={0}
+          className="bag-v2-item-btn"
+          onClick={toggle}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              toggle()
+            }
+          }}
+          aria-expanded={hasBody ? open : undefined}
+          title={hasBody ? (open ? i18n.ui.hideDetails : i18n.ui.showDetails) : name}
+        >
+          {badge !== undefined && (
+            <span className="bag-v2-qty-badge bag-v2-qty-badge--amber">{badge || '+0'}</span>
+          )}
+          <span className="bag-v2-chevron" aria-hidden="true" data-empty={hasBody ? undefined : 'true'}>
+            <svg viewBox="0 0 8 8" width="8" height="8" shapeRendering="crispEdges" fill="currentColor">
+              <rect x="2" y="0" width="2" height="8" />
+              <rect x="4" y="2" width="2" height="4" />
+            </svg>
+          </span>
+          <span className="bag-v2-item-main">
+            <span className="bag-v2-item-name">{name}</span>
+            {lineText && !open && <span className="bag-v2-item-note">{lineText}</span>}
+          </span>
         </div>
-      </button>
-      <RemoveButton onClick={onRemove} />
+        {onEdit && (
+          <button
+            type="button"
+            className="bag-icon-btn bag-icon-btn--amber bag-icon-btn--sm"
+            onClick={onEdit}
+            title={i18n.ui.edit}
+            aria-label={i18n.ui.edit}
+          >
+            <PencilIcon />
+          </button>
+        )}
+        {onRemove && <RemoveButton onClick={onRemove} />}
+      </div>
+      {open && hasBody && (
+        <div className="bag-v2-item-body">
+          {meta && <div className="bag-v2-item-body-meta">{meta}</div>}
+          {detail && <div className="bag-v2-item-body-text">{detail}</div>}
+        </div>
+      )}
     </div>
   )
 }
