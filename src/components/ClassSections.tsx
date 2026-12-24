@@ -137,11 +137,6 @@ export function SpellcastingSections({
       <div className="dnd5e-spell-lists-grid">
         {cantrips.length > 0 || characterClass !== 'ranger' ? (
           <div className="dnd5e-subpanel">
-            <div className="sheet-bento-subhead">
-              <h3 className="dnd5e-section-header text-phantom-color">
-                ⚡ {t.cantrips} ({cantrips.length})
-              </h3>
-            </div>
             <SpellPicker
               characterClass={characterClass}
               includeWarlock={includeWarlock}
@@ -149,16 +144,13 @@ export function SpellcastingSections({
               cantripsOnly
               showPrepared={false}
               onChange={(next) => onUpdateSpells([...next, ...leveledSpells])}
+              title={`⚡ ${t.cantrips} (${cantrips.length})`}
+              titleClassName="text-phantom-color"
             />
           </div>
         ) : null}
 
         <div className="dnd5e-subpanel">
-          <div className="sheet-bento-subhead">
-            <h3 className="dnd5e-section-header text-ocean-color">
-              📖 {characterClass === 'wizard' ? t.preparedSpells : t.knownSpells} ({leveledSpells.length})
-            </h3>
-          </div>
           <SpellPicker
             characterClass={characterClass}
             includeWarlock={includeWarlock}
@@ -166,6 +158,8 @@ export function SpellcastingSections({
             cantripsOnly={false}
             showPrepared={characterClass === 'wizard'}
             onChange={(next) => onUpdateSpells([...cantrips, ...next])}
+            title={`📖 ${characterClass === 'wizard' ? t.preparedSpells : t.knownSpells} (${leveledSpells.length})`}
+            titleClassName="text-ocean-color"
           />
         </div>
       </div>

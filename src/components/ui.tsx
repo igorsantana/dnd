@@ -464,17 +464,28 @@ export function CompactSheetItem({
   meta,
   detail,
   emptyTitle,
+  accent,
+  actions,
+  hideChevron,
+  badgeTone = 'amber',
   onEdit,
   onRemove,
 }: {
   title: string
-  /** Small tag before the name (e.g. an attack bonus). */
+  /** Small tag before the name (e.g. an attack bonus or a spell level). */
   badge?: string
+  badgeTone?: 'amber' | 'level'
   /** Short facts, shown on the line and again (wrapped) when expanded. */
   meta?: string
   /** Longer text (notes / description), only visible when expanded. */
   detail?: string
   emptyTitle?: string
+  /** Border takes this SNES color instead of the default. */
+  accent?: SnesColor
+  /** Extra buttons shown before the edit/remove buttons. */
+  actions?: React.ReactNode
+  /** Drop the expand chevron (the badge, when present, takes its place). */
+  hideChevron?: boolean
   /** Omit both for a read-only row (e.g. racial traits). */
   onEdit?: () => void
   onRemove?: () => void
@@ -488,7 +499,11 @@ export function CompactSheetItem({
   }
 
   return (
-    <div className={`bag-v2-item bag-v2-item--compact${open ? ' is-open' : ''}`}>
+    <div
+      className={`bag-v2-item bag-v2-item--compact${open ? ' is-open' : ''}${
+        accent ? ` bag-v2-item--accent bag-v2-item--accent-${accent}` : ''
+      }`}
+    >
       <div className="bag-v2-item-head">
         {/* A div (not a button) so rows still expand inside the disabled read-only fieldset. */}
         <div
@@ -505,20 +520,29 @@ export function CompactSheetItem({
           aria-expanded={hasBody ? open : undefined}
           title={hasBody ? (open ? i18n.ui.hideDetails : i18n.ui.showDetails) : name}
         >
-          {badge !== undefined && (
-            <span className="bag-v2-qty-badge bag-v2-qty-badge--amber">{badge || '+0'}</span>
+          {badge !== undefined &&
+            (badgeTone === 'level' ? (
+              <span className="bag-v2-spell-level">
+                {badge || '0'}
+                <span aria-hidden="true"> · </span>
+              </span>
+            ) : (
+              <span className="bag-v2-qty-badge bag-v2-qty-badge--amber">{badge || '+0'}</span>
+            ))}
+          {!hideChevron && (
+            <span className="bag-v2-chevron" aria-hidden="true" data-empty={hasBody ? undefined : 'true'}>
+              <svg viewBox="0 0 8 8" width="8" height="8" shapeRendering="crispEdges" fill="currentColor">
+                <rect x="2" y="0" width="2" height="8" />
+                <rect x="4" y="2" width="2" height="4" />
+              </svg>
+            </span>
           )}
-          <span className="bag-v2-chevron" aria-hidden="true" data-empty={hasBody ? undefined : 'true'}>
-            <svg viewBox="0 0 8 8" width="8" height="8" shapeRendering="crispEdges" fill="currentColor">
-              <rect x="2" y="0" width="2" height="8" />
-              <rect x="4" y="2" width="2" height="4" />
-            </svg>
-          </span>
           <span className="bag-v2-item-main">
             <span className="bag-v2-item-name">{name}</span>
             {lineText && !open && <span className="bag-v2-item-note">{lineText}</span>}
           </span>
         </div>
+        {actions}
         {onEdit && (
           <button
             type="button"
