@@ -1052,7 +1052,7 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
                       label={t.fields.characterNotes}
                       value={character.notes}
                       onChange={(v) => update('notes', v)}
-                      rows={3}
+                      rows={9}
                       placeholder={t.fields.notesPlaceholder}
                     />
                   </div>
