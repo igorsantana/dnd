@@ -172,7 +172,80 @@ function subclassPt(character: Character, profile: PlayerProfile, warlockLevel: 
   return main
 }
 
-function featureSummary(character: Character, profile: PlayerProfile): string[] {
+/** Already reflected in scores, AC, speed, skills, HP, or spell slots. */
+const PASSIVE_FEATURES = new Set([
+  'ritualCasting',
+  'jackOfAllTrades',
+  'bardExpertise',
+  'bardExpertise10',
+  'rogueExpertise',
+  'rogueExpertise6',
+  'unarmoredDefenseMonk',
+  'unarmoredMovement',
+  'kiEmpoweredStrikes',
+  'drunkenBonusProficiencies',
+  'studentOfWar',
+  'tough',
+  'samuraiBonus',
+  'temporalAwareness',
+  'ironMind',
+  'elegantCourtier',
+  'pactMagic',
+  'expandedSpellList',
+  'gooExpandedSpells',
+  'geniePatron',
+  'gooPatron',
+])
+
+const PASSIVE_TRAITS = new Set([
+  'Robustez Anã',
+  'Tipo de Criatura',
+  'Gatilho de Lebre',
+  'Proteção Integrada',
+  'Versátil',
+  'Perícia',
+  'Talento',
+  'Versatilidade em Perícias',
+  'Sentidos Aguçados',
+  'Sentidos Leporinos',
+])
+
+function noteField(notes: string, label: string): string {
+  const match = notes.match(new RegExp(`(?:^|\\n)\\s*${label}\\s*:\\s*([^\\n]+)`, 'i'))
+  return match?.[1]?.trim() ?? ''
+}
+
+function stripAsides(value: string): string {
+  return value
+    .replace(/\s*\(([A-Z][A-Za-z'’.\-]*(?: [A-Za-z'’.\-]+)*)\)/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+}
+
+function isPassiveFeature(id: string): boolean {
+  return id.startsWith('abilityScoreImprovement') || PASSIVE_FEATURES.has(id)
+}
+
+function isProficiencyTrait(name: string, textValue: string): boolean {
+  if (PASSIVE_TRAITS.has(name)) return true
+  return /idioma|language|treinamento|proficiência em ferramentas|festeiro|projeto especializado/i.test(
+    `${name} ${textValue}`,
+  )
+}
+
+function shortTrait(name: string, textValue: string): string {
+  if (name === 'Visão no Escuro') {
+    const range = textValue.match(/(\d+\s*m)/)
+    return range ? `${name}: ${range[1]}` : name
+  }
+  if (/revelação celestial/i.test(name)) {
+    return 'Revelação Celestial: ação bônus, 1 min, 1×/descanso longo. +prof de dano 1×/turno.'
+  }
+  if (/^escolha\b/i.test(textValue)) return ''
+  return stripAsides(`${name}: ${textValue}`)
+}
+
+function classFeatureLines(character: Character, profile: PlayerProfile): string[] {
   const subclassId = effectiveSubclassId(character, profile, profile.characterClass)
   const level = classLevelForFeatures(character, profile.characterClass)
   const warlockLevel = character.classLevels?.warlock ?? (profile.id === 'antunes' ? 1 : 0)
@@ -187,10 +260,17 @@ function featureSummary(character: Character, profile: PlayerProfile): string[] 
       : []),
   ]
   const choices = character.classFeatures.choices ?? {}
+  const warlockNotes = character.classFeatures.warlockNotes?.trim() ?? ''
   const lines: string[] = []
   for (const feature of features) {
-    if (feature.id === 'ritualCasting') continue
+    if (isPassiveFeature(feature.id)) continue
+    if (warlockNotes && (feature.id === 'eldritchInvocations' || feature.id === 'pactBoon')) continue
+    if (feature.id === 'martialArts') {
+      lines.push('Artes Marciais: 1 golpe desarmado como ação bônus')
+      continue
+    }
     const label = FEATURES_PT[feature.labelKey] ?? feature.labelKey
+    const detail = feature.detailKey ? FEATURES_PT[feature.detailKey] ?? '' : ''
     let extra = ''
     if (feature.kind === 'choice' && feature.choiceKey) {
       const picked = (choices[feature.choiceKey] ?? [])
@@ -203,20 +283,100 @@ function featureSummary(character: Character, profile: PlayerProfile): string[] 
     } else if (feature.kind === 'value' && feature.valueKey && feature.valueKey !== 'choices') {
       extra = String(character.classFeatures[feature.valueKey] ?? '').trim()
     }
-    lines.push(extra ? `${label}: ${extra}` : label)
+    if (feature.id === 'bardicInspiration') {
+      const die = character.classFeatures.bardicInspirationDie?.trim()
+      const uses = character.classFeatures.bardicInspirationUses?.trim()
+      extra = [die, uses ? `${uses} usos` : ''].filter(Boolean).join(', ')
+    }
+    if (feature.id === 'secondWind' && character.classFeatures.secondWind?.trim()) {
+      extra = character.classFeatures.secondWind.trim()
+    }
+    if (feature.id === 'actionSurge' && character.classFeatures.actionSurgeUses?.trim()) {
+      extra = `${character.classFeatures.actionSurgeUses.trim()} uso`
+    }
+    if (!extra && /^escolha\b/i.test(detail)) continue
+    const head = stripAsides(extra ? `${label}: ${extra}` : label)
+    const usefulDetail = extra || feature.kind === 'choice' ? '' : stripAsides(detail)
+    lines.push(usefulDetail ? `${head}: ${usefulDetail}` : head)
   }
-  const race = racialTraitsFor(character.race, 'pt')
-  if (race) {
-    lines.push(`Raça: ${race.info}`)
-    lines.push(`Traços: ${race.traits.map((trait) => trait.name).join(', ')}`)
-  }
-  if (character.classFeatures.warlockPatron?.trim()) {
-    lines.push(`Patrono: ${character.classFeatures.warlockPatron.trim()}`)
+  const extraAttack = character.classFeatures.extraAttack?.trim()
+  if (extraAttack) lines.push(`Ataque Extra: ${extraAttack}`)
+  if (warlockNotes) {
+    for (const raw of warlockNotes.split('\n')) {
+      const line = raw
+        .replace(/^[•\-–]\s*/, '')
+        .replace(/\s*Lista:.*$/i, '')
+        .trim()
+      if (!line || /^patrono:/i.test(line)) continue
+      lines.push(stripAsides(line))
+    }
   }
   if (character.classFeatures.pactMagicSlots?.trim()) {
     lines.push(`Magia de pacto: ${character.classFeatures.pactMagicSlots.trim()}`)
   }
   return lines
+}
+
+function racialFeatureLines(character: Character): string[] {
+  const race = racialTraitsFor(character.race, 'pt')
+  if (!race) return []
+  return race.traits
+    .filter((trait) => !PASSIVE_TRAITS.has(trait.name) && !isProficiencyTrait(trait.name, trait.text))
+    .map((trait) => shortTrait(trait.name, trait.text))
+    .filter(Boolean)
+}
+
+function languagesFromNotes(notes: string): string {
+  return notes.match(/Idiomas:\s*([^·\n]+)/i)?.[1]?.trim() ?? ''
+}
+
+function proficiencyLines(character: Character): string[] {
+  const lines: string[] = []
+  const languages = languagesFromNotes(character.notes) || noteField(character.notes, 'Idiomas')
+  const tools = noteField(character.notes, 'Ferramentas')
+  if (languages) lines.push(`Idiomas: ${languages}`)
+  if (tools) lines.push(`Ferramentas: ${tools}`)
+  const race = racialTraitsFor(character.race, 'pt')
+  if (!race) return lines
+  for (const trait of race.traits) {
+    if (!isProficiencyTrait(trait.name, trait.text) || PASSIVE_TRAITS.has(trait.name)) continue
+    if (/idioma/i.test(trait.name) && (languages || /^escolha\b|à sua escolha/i.test(trait.text))) continue
+    const line = shortTrait(trait.name, trait.text)
+    if (line) lines.push(line)
+  }
+  return lines
+}
+
+function looksLikeRules(line: string): boolean {
+  if (/^[•\-–]/.test(line)) return true
+  if (/aumento de atributo|bônus livre|atributos livres|bônus de atributo|conjunto \d/i.test(line)) return true
+  if (/\b(CA|PV|Ki|CD)\b/.test(line)) return true
+  if (
+    /^(Monge|Ladino|Mago|Bardo|Guerreiro|Patrulheiro|Bruxo|Atributos|Salvaguardas|Perícias|Ferramentas|Idiomas|Patrono|Antecedente|Personalidade|Ideal|Vínculo|Fraqueza|Features|Aasimar|Mestre)\b/i.test(
+      line,
+    )
+  ) {
+    return true
+  }
+  return false
+}
+
+function storyFromNotes(notes: string): string {
+  const history = notes.split(/Hist[oó]ria\s*:/i)[1]?.trim()
+  if (history) return history
+  const kept: string[] = []
+  for (const raw of notes.split('\n')) {
+    const line = raw.trim()
+    if (!line || looksLikeRules(line)) continue
+    kept.push(line)
+  }
+  return kept.join('\n')
+}
+
+function shortAttackNote(note: string): string {
+  const clean = note.replace(/\s+/g, ' ').trim()
+  if (clean.length <= 140) return clean
+  return `${clean.slice(0, 137).replace(/\s+\S*$/, '')}...`
 }
 
 function spellNamePt(spell: Character['spells'][number]): string {
@@ -304,11 +464,11 @@ export async function buildCharacterSheetPdf(
     setText(form, text(slot[1]), attack?.bonus ?? '')
     setText(form, text(slot[2]), attack ? [attack.damage, attack.damageType].filter(Boolean).join(' ') : '')
   })
-  const attackNotes = attacks.flatMap((attack, index) => {
+  const attackNotes = attacks.slice(3).map((attack) => {
     const damage = [attack.damage, attack.damageType].filter(Boolean).join(' ')
     const line = `${attack.name} ${attack.bonus} ${damage}`.trim()
-    if (index < 3) return attack.notes.trim() ? [`${attack.name}: ${attack.notes.trim()}`] : []
-    return [attack.notes.trim() ? `${line} - ${attack.notes.trim()}` : line]
+    const note = shortAttackNote(attack.notes)
+    return note ? `${line} - ${note}` : line
   })
   setText(form, text(5), attackNotes.join('\n'))
 
@@ -318,12 +478,9 @@ export async function buildCharacterSheetPdf(
   setText(form, text(59), character.currency.gold || '0')
   setText(form, text(56), character.currency.platinum || '0')
 
-  const equipment = [
-    ...character.inventory
-      .filter((item) => item.name.trim())
-      .map((item) => `${item.quantity ? `${item.quantity}x ` : ''}${item.name}`),
-    ...character.magicItems.filter((item) => item.name.trim()).map((item) => item.name),
-  ]
+  const equipment = character.inventory
+    .filter((item) => item.name.trim())
+    .map((item) => `${item.quantity ? `${item.quantity}x ` : ''}${item.name}`)
   setText(form, text(6), equipment.join('\n'))
   setText(
     form,
@@ -334,11 +491,18 @@ export async function buildCharacterSheetPdf(
       .join('\n'),
   )
 
-  const summary = featureSummary(character, profile).join('\n')
-  setText(form, text(14), summary)
-  setText(form, text(15), summary)
-  setText(form, text(7), racialTraitsFor(character.race, 'pt')?.info ?? '')
-  setText(form, text(17), character.notes)
+  const classLines = classFeatureLines(character, profile)
+  const racialLines = racialFeatureLines(character)
+  const pageOne = classLines.length > 16 ? classLines.slice(0, 16) : classLines
+  const overflow = classLines.length > 16 ? classLines.slice(16) : []
+  setText(form, text(14), pageOne.join('\n'))
+  setText(form, text(15), [...overflow, ...racialLines].join('\n'))
+  setText(form, text(7), proficiencyLines(character).join('\n'))
+  setText(form, text(1), noteField(character.notes, 'Personalidade'))
+  setText(form, text(2), noteField(character.notes, 'Ideal'))
+  setText(form, text(3), noteField(character.notes, 'V[ií]nculo'))
+  setText(form, text(4), noteField(character.notes, 'Fraqueza'))
+  setText(form, text(17), storyFromNotes(character.notes))
 
   if (SPELL_ABILITY[profile.characterClass] || warlockLevel > 0) {
     setText(form, text(19), className)
