@@ -379,6 +379,12 @@ function shortAttackNote(note: string): string {
   return `${clean.slice(0, 137).replace(/\s+\S*$/, '')}...`
 }
 
+const ITEM_RULE = '------------------------------------------'
+
+function joinRuled(lines: string[]): string {
+  return lines.filter((line) => line.trim()).join(`\n${ITEM_RULE}\n`)
+}
+
 function spellNamePt(spell: Character['spells'][number]): string {
   const entry = spell.catalogId ? getSpellById(spell.catalogId) : undefined
   return entry?.name ?? spell.name
@@ -470,7 +476,7 @@ export async function buildCharacterSheetPdf(
     const note = shortAttackNote(attack.notes)
     return note ? `${line} - ${note}` : line
   })
-  setText(form, text(5), attackNotes.join('\n'))
+  setText(form, text(5), joinRuled(attackNotes))
 
   setText(form, text(55), character.currency.copper || '0')
   setText(form, text(57), character.currency.silver || '0')
@@ -495,8 +501,8 @@ export async function buildCharacterSheetPdf(
   const racialLines = racialFeatureLines(character)
   const pageOne = classLines.length > 16 ? classLines.slice(0, 16) : classLines
   const overflow = classLines.length > 16 ? classLines.slice(16) : []
-  setText(form, text(14), pageOne.join('\n'))
-  setText(form, text(15), [...overflow, ...racialLines].join('\n'))
+  setText(form, text(14), joinRuled(pageOne))
+  setText(form, text(15), joinRuled([...overflow, ...racialLines]))
   setText(form, text(7), proficiencyLines(character).join('\n'))
   setText(form, text(1), noteField(character.notes, 'Personalidade'))
   setText(form, text(2), noteField(character.notes, 'Ideal'))
@@ -541,9 +547,10 @@ export async function buildCharacterSheetPdf(
     }
   }
 
-  for (const n of [5, 6, 7, 14, 15, 16, 17]) {
+  for (const n of [6, 7, 14, 15, 16, 17]) {
     form.getTextField(text(n)).setFontSize(8)
   }
+  form.getTextField(text(5)).setFontSize(attackNotes.length > 2 ? 6 : 7)
   form.updateFieldAppearances(font)
   return doc.save()
 }
