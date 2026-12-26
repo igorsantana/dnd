@@ -1,14 +1,19 @@
-import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib'
+import { PDFDocument, StandardFonts, type PDFForm } from 'pdf-lib'
 import { ptDict } from '../i18n/pt'
 import { racialTraitsFor } from '../data/race-traits'
 import { getProfileById, type CharacterClass, type PlayerProfile, type SubclassId } from '../data/profiles'
-import { subclassDisplayLabel, effectiveSubclassId } from '../data/subclasses'
-import { isCasterClass } from './classes'
+import {
+  effectiveSubclassId,
+  normalizeAlignment,
+  subclassOptionLabel,
+} from '../data/subclasses'
 import { abilityModifier, classLevelForFeatures, parseLevel, resolveFeatures, resolveWarlockFeatures } from './class-features'
 import {
   computeSaveBonus,
   computeSkillBonus,
   formatSigned,
+  getSkillProficiency,
+  isSaveProficient,
   resolveProficiencyBonus,
   type AbilityKey,
   type SkillId,
@@ -16,13 +21,7 @@ import {
 import { getSpellById } from './spells'
 import type { Character } from '../types/character'
 
-const PAGE_W = 595.28
-const PAGE_H = 841.89
-const MARGIN = 28
-const INK = rgb(0.12, 0.1, 0.08)
-const RULE = rgb(0.35, 0.28, 0.2)
-const BOX = rgb(0.96, 0.94, 0.9)
-const MUTED = rgb(0.35, 0.32, 0.28)
+const TEMPLATE_URL = '/sheets/Ficha_Personagem_5E_PT-BR.pdf'
 
 const HIT_DIE: Record<CharacterClass, number> = {
   wizard: 6,
@@ -34,46 +33,90 @@ const HIT_DIE: Record<CharacterClass, number> = {
   warlock: 8,
 }
 
-const ABILITIES: { key: AbilityKey; label: string; short: string }[] = [
-  { key: 'strength', label: 'FORÇA', short: 'FOR' },
-  { key: 'dexterity', label: 'DESTREZA', short: 'DES' },
-  { key: 'constitution', label: 'CONSTITUIÇÃO', short: 'CON' },
-  { key: 'intelligence', label: 'INTELIGÊNCIA', short: 'INT' },
-  { key: 'wisdom', label: 'SABEDORIA', short: 'SAB' },
-  { key: 'charisma', label: 'CARISMA', short: 'CAR' },
+const SPELL_ABILITY: Partial<Record<CharacterClass, string>> = {
+  wizard: 'Inteligência',
+  bard: 'Carisma',
+  ranger: 'Sabedoria',
+  warlock: 'Carisma',
+}
+
+const text = (n: number) => `Campo de Texto${n}`
+const check = (n: number) => `Caixa de Seleção${n}`
+
+const SAVE_FIELDS: { key: AbilityKey; bonus: number; check: number; short: string }[] = [
+  { key: 'strength', bonus: 60, check: 0, short: 'FOR' },
+  { key: 'dexterity', bonus: 61, check: 1, short: 'DES' },
+  { key: 'constitution', bonus: 62, check: 2, short: 'CON' },
+  { key: 'intelligence', bonus: 63, check: 3, short: 'INT' },
+  { key: 'wisdom', bonus: 64, check: 4, short: 'SAB' },
+  { key: 'charisma', bonus: 65, check: 5, short: 'CAR' },
 ]
 
-/** Official PT sheet skill order. */
-const SKILLS: { id: SkillId; label: string }[] = [
-  { id: 'acrobatics', label: 'Acrobacia (Des)' },
-  { id: 'animalHandling', label: 'Lidar com Animais (Sab)' },
-  { id: 'arcana', label: 'Arcanismo (Int)' },
-  { id: 'athletics', label: 'Atletismo (For)' },
-  { id: 'deception', label: 'Enganação (Car)' },
-  { id: 'history', label: 'História (Int)' },
-  { id: 'insight', label: 'Intuição (Sab)' },
-  { id: 'intimidation', label: 'Intimidação (Car)' },
-  { id: 'investigation', label: 'Investigação (Int)' },
-  { id: 'medicine', label: 'Medicina (Sab)' },
-  { id: 'nature', label: 'Natureza (Int)' },
-  { id: 'perception', label: 'Percepção (Sab)' },
-  { id: 'performance', label: 'Atuação (Car)' },
-  { id: 'persuasion', label: 'Persuasão (Car)' },
-  { id: 'religion', label: 'Religião (Int)' },
-  { id: 'sleightOfHand', label: 'Prestidigitação (Des)' },
-  { id: 'stealth', label: 'Furtividade (Des)' },
-  { id: 'survival', label: 'Sobrevivência (Sab)' },
+/** Portuguese sheet lists skills in PT alphabetical order. */
+const SKILL_FIELDS: { id: SkillId; bonus: number; check: number }[] = [
+  { id: 'acrobatics', bonus: 66, check: 6 },
+  { id: 'arcana', bonus: 67, check: 7 },
+  { id: 'athletics', bonus: 68, check: 8 },
+  { id: 'performance', bonus: 69, check: 9 },
+  { id: 'deception', bonus: 70, check: 10 },
+  { id: 'stealth', bonus: 71, check: 11 },
+  { id: 'history', bonus: 72, check: 12 },
+  { id: 'intimidation', bonus: 73, check: 13 },
+  { id: 'insight', bonus: 74, check: 14 },
+  { id: 'investigation', bonus: 75, check: 15 },
+  { id: 'animalHandling', bonus: 76, check: 16 },
+  { id: 'medicine', bonus: 77, check: 17 },
+  { id: 'nature', bonus: 78, check: 18 },
+  { id: 'perception', bonus: 79, check: 19 },
+  { id: 'persuasion', bonus: 80, check: 20 },
+  { id: 'sleightOfHand', bonus: 81, check: 21 },
+  { id: 'religion', bonus: 82, check: 22 },
+  { id: 'survival', bonus: 83, check: 23 },
 ]
+
+const CANTRIP_FIELDS = [134, 135, 136, 137, 138, 139, 140, 141]
+
+const SPELL_FIELDS: Record<number, number[]> = {
+  1: [109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120],
+  2: [121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133],
+  3: [208, 207, 206, 205, 204, 203, 202, 201, 200, 199, 198, 197, 196],
+  4: [195, 194, 193, 192, 191, 190, 189, 188, 187, 186, 185, 184, 183],
+  5: [182, 181, 180, 179, 178, 177, 176, 175, 174],
+  6: [173, 172, 171, 170, 169, 168, 167, 166, 165],
+  7: [164, 163, 162, 161, 160, 159, 158, 157, 156],
+  8: [155, 154, 153, 152, 151, 150, 149],
+  9: [148, 147, 146, 145, 144, 143, 142],
+}
+
+const PREPARED_FIELDS: Record<number, number[]> = {
+  1: [55, 53, 54, 33, 34, 35, 36, 37, 38, 39, 40, 41],
+  2: [49, 48, 47, 46, 45, 44, 43, 32, 31, 30, 50, 51, 52],
+  3: [110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122],
+  4: [97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109],
+  5: [74, 73, 61, 60, 59, 72, 71, 70, 69],
+  6: [88, 89, 90, 91, 92, 93, 94, 95, 96],
+  7: [79, 80, 81, 82, 83, 84, 85, 86, 87],
+  8: [56, 57, 58, 75, 76, 77, 78],
+  9: [62, 63, 64, 65, 66, 67, 68],
+}
+
+const SLOT_FIELDS: Record<number, { total: number; used: number }> = {
+  1: { total: 104, used: 103 },
+  2: { total: 105, used: 102 },
+  3: { total: 92, used: 91 },
+  4: { total: 97, used: 98 },
+  5: { total: 106, used: 99 },
+  6: { total: 93, used: 94 },
+  7: { total: 95, used: 96 },
+  8: { total: 108, used: 101 },
+  9: { total: 107, used: 100 },
+}
 
 const FEATURES_PT = ptDict.features as Record<string, string>
+const WIN_ANSI_EXTRA = new Set('€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ'.split(''))
 
-/** Characters Helvetica/WinAnsi can encode, plus the Latin-1 letters used in Portuguese. */
-const WIN_ANSI_EXTRA = new Set(
-  '€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ'.split(''),
-)
-
-function winAnsi(text: string): string {
-  const mapped = text
+function winAnsi(textValue: string): string {
+  const mapped = textValue
     .replace(/[“”]/g, '"')
     .replace(/[‘’]/g, "'")
     .replace(/[–—−]/g, '-')
@@ -86,33 +129,18 @@ function winAnsi(text: string): string {
   let out = ''
   for (const char of mapped) {
     const code = char.codePointAt(0) ?? 0
-    if (code === 9 || code === 10 || code === 13 || (code >= 32 && code <= 126) || (code >= 160 && code <= 255) || WIN_ANSI_EXTRA.has(char)) {
+    if (
+      code === 9 ||
+      code === 10 ||
+      code === 13 ||
+      (code >= 32 && code <= 126) ||
+      (code >= 160 && code <= 255) ||
+      WIN_ANSI_EXTRA.has(char)
+    ) {
       out += char
     }
   }
   return out
-}
-
-function wrap(text: string, font: PDFFont, size: number, width: number): string[] {
-  const lines: string[] = []
-  for (const paragraph of winAnsi(text).split(/\n/)) {
-    const words = paragraph.split(/\s+/).filter(Boolean)
-    if (words.length === 0) {
-      lines.push('')
-      continue
-    }
-    let current = ''
-    for (const word of words) {
-      const next = current ? `${current} ${word}` : word
-      if (font.widthOfTextAtSize(next, size) <= width) current = next
-      else {
-        if (current) lines.push(current)
-        current = word
-      }
-    }
-    if (current) lines.push(current)
-  }
-  return lines
 }
 
 function signedOrRaw(value: string, fallback: number): string {
@@ -129,11 +157,22 @@ function hitDice(character: Character, profile: PlayerProfile): string {
     const main = classLevelForFeatures(character, profile.characterClass)
     return `${main}d${HIT_DIE[profile.characterClass]} + ${warlock}d8`
   }
-  const level = parseLevel(character.level)
-  return `${level}d${HIT_DIE[profile.characterClass]}`
+  return `${parseLevel(character.level)}d${HIT_DIE[profile.characterClass]}`
 }
 
-function featureLines(character: Character, profile: PlayerProfile): string[] {
+function subclassPt(character: Character, profile: PlayerProfile, warlockLevel: number): string {
+  const main = subclassOptionLabel(
+    profile.characterClass,
+    effectiveSubclassId(character, profile, profile.characterClass),
+  )
+  if (warlockLevel > 0 && profile.characterClass !== 'warlock') {
+    const patron = subclassOptionLabel('warlock', effectiveSubclassId(character, profile, 'warlock'))
+    return [main, patron].filter(Boolean).join(' · ')
+  }
+  return main
+}
+
+function featureSummary(character: Character, profile: PlayerProfile): string[] {
   const subclassId = effectiveSubclassId(character, profile, profile.characterClass)
   const level = classLevelForFeatures(character, profile.characterClass)
   const warlockLevel = character.classLevels?.warlock ?? (profile.id === 'antunes' ? 1 : 0)
@@ -152,7 +191,6 @@ function featureLines(character: Character, profile: PlayerProfile): string[] {
   for (const feature of features) {
     if (feature.id === 'ritualCasting') continue
     const label = FEATURES_PT[feature.labelKey] ?? feature.labelKey
-    const detail = feature.detailKey ? FEATURES_PT[feature.detailKey] : ''
     let extra = ''
     if (feature.kind === 'choice' && feature.choiceKey) {
       const picked = (choices[feature.choiceKey] ?? [])
@@ -165,25 +203,18 @@ function featureLines(character: Character, profile: PlayerProfile): string[] {
     } else if (feature.kind === 'value' && feature.valueKey && feature.valueKey !== 'choices') {
       extra = String(character.classFeatures[feature.valueKey] ?? '').trim()
     }
-    const bits = [label, extra, detail].filter(Boolean)
-    lines.push(bits.join(' - '))
+    lines.push(extra ? `${label}: ${extra}` : label)
   }
   const race = racialTraitsFor(character.race, 'pt')
   if (race) {
-    lines.push(`Traços raciais (${character.race}): ${race.info}`)
-    for (const trait of race.traits) lines.push(`${trait.name}: ${trait.text}`)
+    lines.push(`Raça: ${race.info}`)
+    lines.push(`Traços: ${race.traits.map((trait) => trait.name).join(', ')}`)
   }
   if (character.classFeatures.warlockPatron?.trim()) {
     lines.push(`Patrono: ${character.classFeatures.warlockPatron.trim()}`)
   }
   if (character.classFeatures.pactMagicSlots?.trim()) {
     lines.push(`Magia de pacto: ${character.classFeatures.pactMagicSlots.trim()}`)
-  }
-  if (character.classFeatures.warlockNotes?.trim()) {
-    lines.push(character.classFeatures.warlockNotes.trim())
-  }
-  if (character.classFeatures.spellbookNotes?.trim()) {
-    lines.push(`Grimório: ${character.classFeatures.spellbookNotes.trim()}`)
   }
   return lines
 }
@@ -193,301 +224,163 @@ function spellNamePt(spell: Character['spells'][number]): string {
   return entry?.name ?? spell.name
 }
 
-class SheetPainter {
-  page: PDFPage
-  y = PAGE_H - MARGIN
-  doc: PDFDocument
-  font: PDFFont
-  bold: PDFFont
-  constructor(doc: PDFDocument, font: PDFFont, bold: PDFFont) {
-    this.doc = doc
-    this.font = font
-    this.bold = bold
-    this.page = doc.addPage([PAGE_W, PAGE_H])
-  }
-
-  newPage() {
-    this.page = this.doc.addPage([PAGE_W, PAGE_H])
-    this.y = PAGE_H - MARGIN
-  }
-
-  text(value: string, x: number, y: number, size: number, font = this.font, color = INK) {
-    this.page.drawText(winAnsi(value), { x, y, size, font, color })
-  }
-
-  box(x: number, y: number, w: number, h: number) {
-    this.page.drawRectangle({
-      x,
-      y,
-      width: w,
-      height: h,
-      color: BOX,
-      borderColor: RULE,
-      borderWidth: 0.8,
-    })
-  }
-
-  label(value: string, x: number, y: number) {
-    this.text(value, x, y, 6.5, this.bold, MUTED)
-  }
+function setText(form: PDFForm, name: string, value: string) {
+  form.getTextField(name).setText(winAnsi(value))
 }
 
-async function embedPortrait(doc: PDFDocument, src: string) {
-  try {
-    const res = await fetch(src)
-    if (!res.ok) return null
-    const bytes = new Uint8Array(await res.arrayBuffer())
-    if (src.endsWith('.jpg') || src.endsWith('.jpeg')) return doc.embedJpg(bytes)
-    if (src.endsWith('.png')) return doc.embedPng(bytes)
-    return null
-  } catch {
-    return null
-  }
+function setCheck(form: PDFForm, name: string, checked: boolean) {
+  const field = form.getCheckBox(name)
+  if (checked) field.check()
+  else field.uncheck()
 }
 
 export async function buildCharacterSheetPdf(
   character: Character,
   profile: PlayerProfile,
+  templateBytes?: Uint8Array,
 ): Promise<Uint8Array> {
-  const doc = await PDFDocument.create()
-  doc.setTitle(`${character.name || profile.characterName} - Ficha de Personagem`)
-  doc.setAuthor('Passageiros do Boi Feroz')
+  const bytes =
+    templateBytes ?? new Uint8Array(await (await fetch(TEMPLATE_URL)).arrayBuffer())
+  const doc = await PDFDocument.load(bytes, { ignoreEncryption: true })
+  const form = doc.getForm()
   const font = await doc.embedFont(StandardFonts.Helvetica)
-  const bold = await doc.embedFont(StandardFonts.HelveticaBold)
-  const paint = new SheetPainter(doc, font, bold)
   const subclassId = effectiveSubclassId(character, profile, profile.characterClass) as SubclassId | undefined
   const warlockLevel = character.classLevels?.warlock ?? (profile.id === 'antunes' ? 1 : 0)
-  const subclass = subclassDisplayLabel(character, profile, warlockLevel, false)
-  const prof = resolveProficiencyBonus(character)
+  const subclass = subclassPt(character, profile, warlockLevel)
   const name = character.name || profile.characterName
-  const classLine = [character.class || profile.classLabel, character.level && `nível ${character.level}`, subclass]
-    .filter(Boolean)
-    .join(' · ')
+  const className = (character.class || profile.classLabel).trim()
+  const classLine = [className, /\d/.test(className) ? '' : character.level, subclass].filter(Boolean).join(' ')
 
-  paint.text('FICHA DE PERSONAGEM', MARGIN, paint.y, 14, bold)
-  paint.text('D&D 5e', PAGE_W - MARGIN - 42, paint.y, 10, bold, MUTED)
-  paint.y -= 18
+  setText(form, text(0), name)
+  setText(form, text(84), name)
+  setText(form, text(8), classLine)
+  setText(form, text(9), character.background)
+  setText(form, text(10), character.playerName || profile.playerName)
+  setText(form, text(13), character.race)
+  setText(form, text(12), normalizeAlignment(character.alignment))
+  setText(form, text(28), formatSigned(resolveProficiencyBonus(character)))
+  setText(form, text(25), character.armorClass)
+  setText(form, text(23), signedOrRaw(character.initiative, abilityModifier(character.abilities.dexterity)))
+  setText(form, text(24), character.speed)
+  setText(form, text(42), character.hpMax)
+  setText(form, text(40), character.hpCurrent)
+  setText(form, text(43), hitDice(character, profile))
+  setText(form, text(44), hitDice(character, profile))
 
-  const header = [
-    ['NOME DO PERSONAGEM', name],
-    ['CLASSE E NÍVEL', classLine],
-    ['ANTECEDENTE', character.background],
-    ['NOME DO JOGADOR', character.playerName || profile.playerName],
-    ['RAÇA', character.race],
-    ['ALINHAMENTO', character.alignment],
-  ] as const
-  const colW = (PAGE_W - MARGIN * 2 - 12) / 3
-  header.forEach(([label, value], index) => {
-    const col = index % 3
-    const row = Math.floor(index / 3)
-    const x = MARGIN + col * (colW + 6)
-    const y = paint.y - row * 38
-    paint.box(x, y - 28, colW, 34)
-    paint.label(label, x + 4, y)
-    const shown = value || '-'
-    const size = bold.widthOfTextAtSize(winAnsi(shown), 9) > colW - 8 ? 7 : 9
-    const lines = wrap(shown, bold, size, colW - 8).slice(0, 2)
-    lines.forEach((line, lineIndex) => paint.text(line, x + 4, y - 13 - lineIndex * 9, size, bold))
-  })
-  paint.y -= 86
-
-  const leftX = MARGIN
-  const leftW = 168
-  const midX = leftX + leftW + 8
-  const midW = 196
-  const rightX = midX + midW + 8
-  const rightW = PAGE_W - MARGIN - rightX
-  const top = paint.y
-
-  ABILITIES.forEach((ability, index) => {
-    const y = top - index * 52
-    paint.box(leftX, y - 46, 52, 46)
-    paint.label(ability.label, leftX + 4, y - 10)
-    paint.text(character.abilities[ability.key] || '10', leftX + 14, y - 28, 14, bold)
-    paint.text(formatSigned(abilityModifier(character.abilities[ability.key])), leftX + 16, y - 42, 9, bold)
-    const save = computeSaveBonus(character, profile.characterClass, subclassId, ability.key, ability.short)
-    paint.text(`${save.proficient ? '[x]' : '[ ]'} ${formatSigned(save.total)}`, leftX + 60, y - 28, 8)
-  })
-  paint.label('SALVAGUARDAS', leftX + 58, top + 2)
-
-  let skillY = top - ABILITIES.length * 52 - 8
-  paint.box(leftX, skillY - 18 * SKILLS.length - 16, leftW, 18 * SKILLS.length + 16)
-  paint.label('PERÍCIAS', leftX + 4, skillY - 10)
-  skillY -= 22
-  for (const skill of SKILLS) {
+  const abilities: { key: AbilityKey; score: number; mod: number }[] = [
+    { key: 'strength', score: 27, mod: 29 },
+    { key: 'dexterity', score: 30, mod: 33 },
+    { key: 'constitution', score: 32, mod: 31 },
+    { key: 'intelligence', score: 35, mod: 34 },
+    { key: 'wisdom', score: 36, mod: 39 },
+    { key: 'charisma', score: 38, mod: 37 },
+  ]
+  for (const ability of abilities) {
+    setText(form, text(ability.score), character.abilities[ability.key] || '10')
+    setText(form, text(ability.mod), formatSigned(abilityModifier(character.abilities[ability.key])))
+  }
+  for (const save of SAVE_FIELDS) {
+    const info = computeSaveBonus(character, profile.characterClass, subclassId, save.key, save.short)
+    setText(form, text(save.bonus), formatSigned(info.total))
+    setCheck(form, check(save.check), isSaveProficient(character, profile.characterClass, subclassId, save.key))
+  }
+  for (const skill of SKILL_FIELDS) {
     const info = computeSkillBonus(character, profile.characterClass, subclassId, skill.id)
-    const mark = info.level === 2 ? '[E]' : info.level === 1 ? '[x]' : '[ ]'
-    paint.text(`${mark} ${formatSigned(info.total)}  ${skill.label}`, leftX + 4, skillY, 7)
-    skillY -= 12
+    setText(form, text(skill.bonus), formatSigned(info.total))
+    setCheck(form, check(skill.check), getSkillProficiency(character, profile.characterClass, subclassId, skill.id) > 0)
   }
   const perception = computeSkillBonus(character, profile.characterClass, subclassId, 'perception')
-  paint.y = skillY - 8
-  paint.box(leftX, paint.y - 22, leftW, 22)
-  paint.label('SABEDORIA PASSIVA (PERCEPÇÃO)', leftX + 4, paint.y - 8)
-  paint.text(String(10 + perception.total), leftX + 4, paint.y - 18, 9, bold)
+  setText(form, text(54), String(10 + perception.total))
 
-  const vitals: [string, string][] = [
-    ['CA', character.armorClass || '-'],
-    ['INICIATIVA', signedOrRaw(character.initiative, abilityModifier(character.abilities.dexterity))],
-    ['DESLOCAMENTO', character.speed || '-'],
-    ['PV MÁX.', character.hpMax || '-'],
-    ['PV ATUAIS', character.hpCurrent || '-'],
-    ['DADO DE VIDA', hitDice(character, profile)],
-    ['PROFICIÊNCIA', formatSigned(prof)],
-  ]
-  vitals.forEach(([label, value], index) => {
-    const col = index % 2
-    const row = Math.floor(index / 2)
-    const x = midX + col * ((midW - 6) / 2 + 6)
-    const y = top - row * 36
-    const w = (midW - 6) / 2
-    paint.box(x, y - 28, w, 28)
-    paint.label(label, x + 4, y - 9)
-    paint.text(value, x + 4, y - 22, 10, bold)
+  const attacks = character.attacks.filter((attack) => attack.name.trim())
+  const weaponSlots = [
+    [45, 48, 51],
+    [46, 49, 52],
+    [47, 50, 53],
+  ] as const
+  weaponSlots.forEach((slot, index) => {
+    const attack = attacks[index]
+    setText(form, text(slot[0]), attack?.name ?? '')
+    setText(form, text(slot[1]), attack?.bonus ?? '')
+    setText(form, text(slot[2]), attack ? [attack.damage, attack.damageType].filter(Boolean).join(' ') : '')
   })
-
-  let attackY = top - 4 * 36 - 8
-  paint.label('ATAQUES E CONJURAÇÃO', midX, attackY)
-  attackY -= 12
-  paint.box(midX, attackY - 78, midW, 78)
-  const attacks = character.attacks.filter((attack) => attack.name.trim()).slice(0, 5)
-  if (attacks.length === 0) paint.text('-', midX + 4, attackY - 14, 8)
-  attacks.forEach((attack, index) => {
+  const attackNotes = attacks.flatMap((attack, index) => {
     const damage = [attack.damage, attack.damageType].filter(Boolean).join(' ')
-    paint.text(`${attack.name}  ${attack.bonus || ''}  ${damage}`.trim(), midX + 4, attackY - 12 - index * 13, 7.5)
+    const line = `${attack.name} ${attack.bonus} ${damage}`.trim()
+    if (index < 3) return attack.notes.trim() ? [`${attack.name}: ${attack.notes.trim()}`] : []
+    return [attack.notes.trim() ? `${line} - ${attack.notes.trim()}` : line]
   })
+  setText(form, text(5), attackNotes.join('\n'))
 
-  const columnBottom = paint.y - 22
-  let featureY = top
-  paint.label('CARACTERÍSTICAS E TALENTOS', rightX, featureY)
-  featureY -= 8
-  paint.box(rightX, columnBottom, rightW, top - columnBottom)
-  let cursor = featureY - 12
-  const featureBottom = columnBottom + 6
-  const lines = featureLines(character, profile)
-  const overflow: string[] = []
-  for (const line of lines) {
-    const wrapped = wrap(line, font, 6.5, rightW - 10)
-    for (const part of wrapped) {
-      if (cursor < featureBottom) overflow.push(part)
-      else {
-        paint.text(part, rightX + 4, cursor, 6.5)
-        cursor -= 8.5
-      }
-    }
-  }
+  setText(form, text(55), character.currency.copper || '0')
+  setText(form, text(57), character.currency.silver || '0')
+  setText(form, text(58), character.currency.electrum || '0')
+  setText(form, text(59), character.currency.gold || '0')
+  setText(form, text(56), character.currency.platinum || '0')
 
-  paint.newPage()
-  paint.text(name, MARGIN, paint.y, 12, bold)
-  paint.y -= 16
-  const portrait = await embedPortrait(doc, profile.image)
-  if (portrait) {
-    const size = 120
-    paint.page.drawImage(portrait, {
-      x: MARGIN,
-      y: paint.y - size,
-      width: size,
-      height: size,
-    })
-  }
-  const noteX = portrait ? MARGIN + 132 : MARGIN
-  paint.label('HISTÓRIA DO PERSONAGEM / ANOTAÇÕES', noteX, paint.y)
-  const notes = character.notes.trim() || '-'
-  let noteY = paint.y - 14
-  for (const line of wrap(notes, font, 8, PAGE_W - MARGIN - noteX)) {
-    if (noteY < MARGIN + 20) break
-    paint.text(line, noteX, noteY, 8)
-    noteY -= 11
-  }
-  paint.y = Math.min(noteY, portrait ? paint.y - 132 : noteY) - 16
-
-  const gear = [
-    ...character.magicItems
-      .filter((item) => item.name.trim())
-      .map((item) => {
-        const flags = [item.attuned ? 'sintonizado' : '', item.equipped ? 'equipado' : '', item.personal ? 'pessoal' : '']
-          .filter(Boolean)
-          .join(', ')
-        return `${item.name}${flags ? ` (${flags})` : ''}${item.description ? ` - ${item.description}` : ''}`
-      }),
+  const equipment = [
     ...character.inventory
       .filter((item) => item.name.trim())
-      .map((item) => `${item.quantity ? `${item.quantity}x ` : ''}${item.name}${item.notes ? ` - ${item.notes}` : ''}`),
+      .map((item) => `${item.quantity ? `${item.quantity}x ` : ''}${item.name}`),
+    ...character.magicItems.filter((item) => item.name.trim()).map((item) => item.name),
   ]
-  paint.label('EQUIPAMENTO', MARGIN, paint.y)
-  paint.y -= 12
-  const coins = character.currency
-  paint.text(
-    `PC ${coins.copper || 0}   PP ${coins.silver || 0}   PE ${coins.electrum || 0}   PO ${coins.gold || 0}   PL ${coins.platinum || 0}`,
-    MARGIN,
-    paint.y,
-    8,
-    bold,
+  setText(form, text(6), equipment.join('\n'))
+  setText(
+    form,
+    text(16),
+    character.magicItems
+      .filter((item) => item.name.trim())
+      .map((item) => item.name)
+      .join('\n'),
   )
-  paint.y -= 14
-  for (const item of gear) {
-    for (const line of wrap(item, font, 8, PAGE_W - MARGIN * 2)) {
-      if (paint.y < MARGIN + 16) paint.newPage()
-      paint.text(line, MARGIN, paint.y, 8)
-      paint.y -= 11
+
+  const summary = featureSummary(character, profile).join('\n')
+  setText(form, text(14), summary)
+  setText(form, text(15), summary)
+  setText(form, text(7), racialTraitsFor(character.race, 'pt')?.info ?? '')
+  setText(form, text(17), character.notes)
+
+  if (SPELL_ABILITY[profile.characterClass] || warlockLevel > 0) {
+    setText(form, text(19), className)
+    setText(form, text(20), SPELL_ABILITY[profile.characterClass] ?? SPELL_ABILITY.warlock ?? '')
+    setText(form, text(21), character.spellSaveDC)
+    setText(form, text(22), character.spellAttackBonus)
+  }
+
+  for (let level = 1; level <= 9; level++) {
+    const slot = character.spellSlots[String(level)]
+    const fields = SLOT_FIELDS[level]
+    const total = Number.parseInt(slot?.total ?? '', 10)
+    const used = Number.parseInt(slot?.used ?? '', 10)
+    setText(form, text(fields.total), slot?.total ?? '')
+    if (Number.isFinite(total)) {
+      setText(form, text(fields.used), Number.isFinite(used) ? String(used) : '0')
     }
   }
 
-  if (overflow.length > 0) {
-    paint.y -= 8
-    paint.label('CARACTERÍSTICAS E TALENTOS (CONTINUAÇÃO)', MARGIN, paint.y)
-    paint.y -= 12
-    for (const line of overflow) {
-      if (paint.y < MARGIN + 16) paint.newPage()
-      paint.text(line, MARGIN, paint.y, 7)
-      paint.y -= 10
+  const byLevel = new Map<number, Character['spells']>()
+  for (const spell of character.spells) {
+    const level = spell.isCantrip ? 0 : Number.parseInt(spell.level, 10) || 0
+    const list = byLevel.get(level) ?? []
+    list.push(spell)
+    byLevel.set(level, list)
+  }
+  for (const [index, spell] of (byLevel.get(0) ?? []).entries()) {
+    if (CANTRIP_FIELDS[index] != null) setText(form, text(CANTRIP_FIELDS[index]), spellNamePt(spell))
+  }
+  for (let level = 1; level <= 9; level++) {
+    const fields = SPELL_FIELDS[level] ?? []
+    const checks = PREPARED_FIELDS[level] ?? []
+    for (const [index, spell] of (byLevel.get(level) ?? []).entries()) {
+      if (fields[index] != null) setText(form, text(fields[index]), spellNamePt(spell))
+      if (checks[index] != null && spell.prepared) setCheck(form, check(checks[index]), true)
     }
   }
 
-  const caster = isCasterClass(profile.characterClass) || warlockLevel > 0
-  if (caster) {
-    paint.newPage()
-    paint.text(`${name} - MAGIAS`, MARGIN, paint.y, 12, bold)
-    paint.y -= 18
-    paint.text(
-      `CD ${character.spellSaveDC || '-'}    ATAQUE MÁGICO ${character.spellAttackBonus || '-'}`,
-      MARGIN,
-      paint.y,
-      9,
-      bold,
-    )
-    paint.y -= 16
-    const slots = Object.entries(character.spellSlots).sort(([a], [b]) => Number(a) - Number(b))
-    if (slots.length > 0) {
-      paint.text(
-        slots.map(([level, slot]) => `${level}º: ${slot.total || 0} espaços`).join('    '),
-        MARGIN,
-        paint.y,
-        8,
-      )
-      paint.y -= 16
-    }
-    const byLevel = new Map<number, string[]>()
-    for (const spell of character.spells) {
-      const level = spell.isCantrip ? 0 : Number.parseInt(spell.level, 10) || 0
-      const list = byLevel.get(level) ?? []
-      const prepared = spell.prepared ? ' (preparada)' : ''
-      list.push(`${spellNamePt(spell)}${prepared}`)
-      byLevel.set(level, list)
-    }
-    for (const level of [...byLevel.keys()].sort((a, b) => a - b)) {
-      if (paint.y < MARGIN + 28) paint.newPage()
-      paint.label(level === 0 ? 'TRUQUES' : `${level}º CÍRCULO`, MARGIN, paint.y)
-      paint.y -= 12
-      for (const spell of byLevel.get(level) ?? []) {
-        if (paint.y < MARGIN + 14) paint.newPage()
-        paint.text(spell, MARGIN + 8, paint.y, 8)
-        paint.y -= 11
-      }
-      paint.y -= 4
-    }
+  for (const n of [5, 6, 7, 14, 15, 16, 17]) {
+    form.getTextField(text(n)).setFontSize(8)
   }
-
+  form.updateFieldAppearances(font)
   return doc.save()
 }
 
