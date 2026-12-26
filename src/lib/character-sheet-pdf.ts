@@ -1,4 +1,4 @@
-import { PDFDocument, StandardFonts, type PDFForm } from 'pdf-lib'
+import { PDFDocument, StandardFonts, rgb, type PDFForm } from 'pdf-lib'
 import { ptDict } from '../i18n/pt'
 import { racialTraitsFor } from '../data/race-traits'
 import { getProfileById, type CharacterClass, type PlayerProfile, type SubclassId } from '../data/profiles'
@@ -429,7 +429,7 @@ export async function buildCharacterSheetPdf(
   setText(form, text(23), signedOrRaw(character.initiative, abilityModifier(character.abilities.dexterity)))
   setText(form, text(24), character.speed)
   setText(form, text(42), character.hpMax)
-  setText(form, text(40), character.hpCurrent)
+  setText(form, text(40), '')
   setText(form, text(43), hitDice(character, profile))
   setText(form, text(44), hitDice(character, profile))
 
@@ -552,6 +552,15 @@ export async function buildCharacterSheetPdf(
   }
   form.getTextField(text(5)).setFontSize(attackNotes.length > 2 ? 6 : 7)
   form.updateFieldAppearances(font)
+  const page = doc.getPages()[0]
+  page.drawRectangle({
+    x: 259,
+    y: page.getHeight() - 244.4,
+    width: 78,
+    height: 6.2,
+    color: rgb(1, 1, 1),
+    borderWidth: 0,
+  })
   return doc.save()
 }
 
