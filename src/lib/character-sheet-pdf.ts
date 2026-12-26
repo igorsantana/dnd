@@ -67,14 +67,30 @@ const SKILLS: { id: SkillId; label: string }[] = [
 
 const FEATURES_PT = ptDict.features as Record<string, string>
 
+/** Characters Helvetica/WinAnsi can encode, plus the Latin-1 letters used in Portuguese. */
+const WIN_ANSI_EXTRA = new Set(
+  '€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ'.split(''),
+)
+
 function winAnsi(text: string): string {
-  return text
+  const mapped = text
     .replace(/[“”]/g, '"')
     .replace(/[‘’]/g, "'")
-    .replace(/[–—]/g, '-')
+    .replace(/[–—−]/g, '-')
+    .replace(/[→⟶⇒]/g, '->')
+    .replace(/[←⟵⇐]/g, '<-')
     .replace(/×/g, 'x')
     .replace(/·/g, '-')
     .replace(/…/g, '...')
+    .replace(/•/g, '-')
+  let out = ''
+  for (const char of mapped) {
+    const code = char.codePointAt(0) ?? 0
+    if (code === 9 || code === 10 || code === 13 || (code >= 32 && code <= 126) || (code >= 160 && code <= 255) || WIN_ANSI_EXTRA.has(char)) {
+      out += char
+    }
+  }
+  return out
 }
 
 function wrap(text: string, font: PDFFont, size: number, width: number): string[] {
