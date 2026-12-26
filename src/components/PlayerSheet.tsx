@@ -48,6 +48,7 @@ import {
   DiscreteScrollBox,
   BackArrowIcon,
   SaveDiskIcon,
+  DownloadPixelIcon,
   PlusIcon,
   CheckIcon,
   TrashIcon,
@@ -58,6 +59,7 @@ import { AvatarFrame } from './AvatarFrame'
 import { SnesAccentProvider } from '../contexts/SnesAccentContext'
 import { profileToSnesColor, snesTextClass } from '../lib/snes'
 import { getActiveNoticeForProfile, getNoticeFromCharacter, dismissLevelUpNoticeForProfile } from '../lib/level-up-store'
+import { downloadCharacterSheetPdf } from '../lib/character-sheet-pdf'
 import { PsychedelicWizard } from './PsychedelicWizard'
 
 const COIN_FIELDS: { key: keyof Character['currency']; label: string; labelEn: string; color: string }[] = [
@@ -604,6 +606,15 @@ export function PlayerSheet({ includeGuests = false }: { includeGuests?: boolean
 
           <div className="bag-header-actions">
             {cloudHint && <span className="text-plumber-color party-sync-status">{cloudHint}</span>}
+            <button
+              type="button"
+              onClick={() => void downloadCharacterSheetPdf(character)}
+              className="bag-icon-btn"
+              title={t.downloadPdf}
+              aria-label={t.downloadPdf}
+            >
+              <DownloadPixelIcon />
+            </button>
             {!isReadOnlyForGuest && (
               <button
                 type="button"

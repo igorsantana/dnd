@@ -82,6 +82,7 @@ export const enDict: Dict = {
   sheet: {
     title: 'Character Sheet',
     saveButton: 'Save',
+    downloadPdf: 'Download sheet PDF',
     identity: 'Identity',
     abilities: 'Abilities',
     combat: 'Combat',

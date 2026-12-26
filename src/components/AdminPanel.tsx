@@ -36,6 +36,7 @@ import {
   resolveSheetContext,
 } from '../lib/admin-sheet'
 import { AdminFullSheet, SheetIdentityPills } from './AdminSheetView'
+import { downloadCharacterSheetPdf } from '../lib/character-sheet-pdf'
 import { AvatarFrame } from './AvatarFrame'
 import { ConfirmModal } from './ConfirmModal'
 import { NotesPage } from './NotesPage'
@@ -611,7 +612,18 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
           })}
         </nav>
 
-        {selected && renderSheetHeader(null)}
+        {selected &&
+          renderSheetHeader(
+            <button
+              type="button"
+              onClick={() => void downloadCharacterSheetPdf(selected)}
+              className="bag-icon-btn"
+              title={i18n.sheet.downloadPdf}
+              aria-label={i18n.sheet.downloadPdf}
+            >
+              <DownloadPixelIcon />
+            </button>,
+          )}
         <div className="admin-sheet-slot">{renderSheetArea()}</div>
       </div>
     )

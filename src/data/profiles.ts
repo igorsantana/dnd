@@ -153,7 +153,7 @@ export const PLAYER_PROFILES: PlayerProfile[] = [
     subclassId: 'greatOldOne',
     subclassLabel: 'O Grande Antigo (The Great Old One)',
     subclassLabelEn: 'The Great Old One',
-    image: '/profiles/tripp.svg',
+    image: '/profiles/tripp.jpg',
     accentColor: '#ff4da6',
     guestOnly: true,
   },

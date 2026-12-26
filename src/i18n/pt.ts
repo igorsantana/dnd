@@ -80,6 +80,7 @@ export const ptDict = {
   sheet: {
     title: 'Ficha de Personagem',
     saveButton: 'Salvar',
+    downloadPdf: 'Baixar ficha em PDF',
     identity: 'Identidade',
     abilities: 'Atributos',
     combat: 'Combate',

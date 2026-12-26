@@ -580,15 +580,17 @@ const RACES: Record<string, RaceDef> = {
 }
 
 /** Racial traits for the sheet's race (any language / spelling), or null for custom races. */
-export function racialTraitsFor(race: string): RacialTraitsView | null {
+export function racialTraitsFor(race: string, lang?: 'pt' | 'en'): RacialTraitsView | null {
   const key = raceKey(race)
   const def = key ? RACES[key] : undefined
   if (!def) return null
+  const text = (pair: readonly [string, string]) =>
+    lang === 'pt' ? pair[0] : lang === 'en' ? pair[1] : pick(pair[0], pair[1])
   return {
-    info: pick(def.info[0], def.info[1]),
+    info: text(def.info),
     traits: def.traits.map((trait) => ({
-      name: pick(trait.name[0], trait.name[1]),
-      text: pick(trait.text[0], trait.text[1]),
+      name: text(trait.name),
+      text: text(trait.text),
     })),
   }
 }
